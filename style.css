@@ -10,12 +10,15 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   background: var(--bg);
@@ -26,12 +29,14 @@ html, body {
   scroll-behavior: smooth;
 }
 
-a:focus-visible, button:focus-visible, input:focus-visible {
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
   outline: 2px solid var(--cream);
   outline-offset: 3px;
 }
 
-/* BACKGROUND */
+/* ФОН */
 
 .bg {
   position: fixed;
@@ -46,8 +51,16 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(850px circle at 50% 34%, rgba(242,232,213,.09), transparent 65%),
-    radial-gradient(1100px circle at 50% 45%, var(--bg-center) 0%, var(--bg) 78%);
+    radial-gradient(
+      850px circle at 50% 34%,
+      rgba(242, 232, 213, 0.09),
+      transparent 65%
+    ),
+    radial-gradient(
+      1100px circle at 50% 45%,
+      var(--bg-center) 0%,
+      var(--bg) 78%
+    );
 }
 
 .bg-grid {
@@ -77,14 +90,23 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: radial-gradient(180px circle at var(--mx,-500px) var(--my,-500px), rgba(242,232,213,.075), rgba(255,255,255,.025) 45%, transparent 75%);
+  background: radial-gradient(
+    180px circle at var(--mx,-500px) var(--my,-500px),
+    rgba(242,232,213,.075),
+    rgba(255,255,255,.025) 45%,
+    transparent 75%
+  );
 }
 
 .vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: radial-gradient(circle at 50% 45%, transparent 56%, rgba(5,6,8,.56) 100%);
+  background: radial-gradient(
+    circle at 50% 45%,
+    transparent 56%,
+    rgba(5,6,8,.56) 100%
+  );
 }
 
 .grain {
@@ -97,12 +119,12 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   background-size: 160px 160px;
 }
 
+/* HERO */
+
 .page {
   position: relative;
   z-index: 4;
 }
-
-/* HERO */
 
 .hero {
   min-height: 100vh;
@@ -130,11 +152,17 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   top: 52%;
   left: 50%;
   z-index: -1;
-  width: min(460px,88vw);
-  height: min(460px,88vw);
+  width: min(460px, 88vw);
+  height: min(460px, 88vw);
   transform: translate(-50%,-50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(242,232,213,.13) 0%, rgba(255,255,255,.065) 36%, rgba(255,255,255,.02) 58%, transparent 74%);
+  background: radial-gradient(
+    circle,
+    rgba(242,232,213,.13) 0%,
+    rgba(255,255,255,.065) 36%,
+    rgba(255,255,255,.02) 58%,
+    transparent 74%
+  );
   filter: blur(16px);
   pointer-events: none;
 }
@@ -147,7 +175,8 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   line-height: .96;
 }
 
-.main-title, .sub {
+.main-title,
+.sub {
   user-select: none;
   -webkit-user-select: none;
 }
@@ -185,7 +214,8 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   margin: 22px 0 18px;
 }
 
-.hero-divider::before, .hero-divider::after {
+.hero-divider::before,
+.hero-divider::after {
   content: "";
   flex: 1;
   height: 1px;
@@ -211,7 +241,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   letter-spacing: .01em;
 }
 
-/* CONTACT BUTTONS */
+/* КОНТАКТЫ */
 
 .hero-cta {
   width: 100%;
@@ -246,7 +276,12 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   text-decoration: none;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
-  transition: transform .25s var(--ease), background-color .25s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease), color .25s var(--ease);
+  transition:
+    transform .25s var(--ease),
+    background-color .25s var(--ease),
+    border-color .25s var(--ease),
+    box-shadow .25s var(--ease),
+    color .25s var(--ease);
 }
 
 .btn-icon {
@@ -288,9 +323,10 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   }
 }
 
-/* SCROLL BUTTONS */
+/* КНОПКИ ПРОКРУТКИ */
 
-.scroll-btn, .back-top-btn {
+.scroll-btn,
+.back-top-btn {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -315,7 +351,8 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   margin-top: 48px;
 }
 
-.scroll-btn:hover, .back-top-btn:hover {
+.scroll-btn:hover,
+.back-top-btn:hover {
   color: #fff;
 }
 
@@ -348,7 +385,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   50% { transform: translateY(-3px); }
 }
 
-/* WORKS DESKTOP */
+/* WORKS */
 
 .works {
   position: relative;
@@ -375,7 +412,12 @@ a:focus-visible, button:focus-visible, input:focus-visible {
     height: min(520px,62vh);
     transform: translate(-50%,-50%);
     border-radius: 999px;
-    background: radial-gradient(ellipse at center,rgba(242,232,213,.12) 0%,rgba(242,232,213,.05) 45%,transparent 75%);
+    background: radial-gradient(
+      ellipse at center,
+      rgba(242,232,213,.12) 0%,
+      rgba(242,232,213,.05) 45%,
+      transparent 75%
+    );
     filter: blur(42px);
     pointer-events: none;
   }
@@ -430,13 +472,16 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 9/16;
+  aspect-ratio: 9 / 16;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 20px;
   background: #101217;
   box-shadow: 0 22px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1);
-  transition: transform .35s var(--ease), border-color .35s var(--ease), box-shadow .35s var(--ease);
+  transition:
+    transform .35s var(--ease),
+    border-color .35s var(--ease),
+    box-shadow .35s var(--ease);
 }
 
 .work-video {
@@ -475,7 +520,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   }
 }
 
-/* VIDEO PROGRESS */
+/* ПРОГРЕСС */
 
 .video-progress {
   position: absolute;
@@ -495,7 +540,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   transition: width .12s linear;
 }
 
-/* SOUND CONTROLS */
+/* ЗВУК */
 
 .video-controls {
   position: absolute;
@@ -528,7 +573,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   background: transparent;
   color: rgba(255,255,255,.9);
   cursor: pointer;
-  transition: background-color .2s ease,color .2s ease;
+  transition: background-color .2s ease, color .2s ease;
 }
 
 .video-mute svg {
@@ -560,7 +605,13 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .video-volume::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 999px;
-  background: linear-gradient(to right,var(--cream) 0%,var(--cream) var(--volume),rgba(255,255,255,.25) var(--volume),rgba(255,255,255,.25) 100%);
+  background: linear-gradient(
+    to right,
+    var(--cream) 0%,
+    var(--cream) var(--volume),
+    rgba(255,255,255,.25) var(--volume),
+    rgba(255,255,255,.25) 100%
+  );
 }
 
 .video-volume::-webkit-slider-thumb {
@@ -602,20 +653,21 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   justify-content: center;
 }
 
-.mobile-back-top, .work-dots {
+.mobile-back-top,
+.work-dots {
   display: none;
 }
 
-/* TABLET */
+/* ПЛАНШЕТЫ */
 
-@media (max-width:900px) and (min-width:721px) {
+@media (max-width:900px) {
   .work-grid {
     grid-template-columns: repeat(3,minmax(0,1fr));
     gap: 20px;
   }
 }
 
-/* TOUCH SOUND CONTROL */
+/* СЕНСОРНЫЕ УСТРОЙСТВА */
 
 @media (hover:none), (pointer:coarse) {
   .video-controls {
@@ -628,16 +680,12 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   }
 }
 
-/* MOBILE REELS */
+/* МОБИЛЬНАЯ ВЕРСИЯ */
 
 @media (max-width:720px) {
 
-  html, body {
-    width: 100%;
-    overflow-x: hidden;
-  }
-
-  .bg-grid-lit, .cursor-glow {
+  .bg-grid-lit,
+  .cursor-glow {
     display: none;
   }
 
@@ -655,107 +703,65 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   }
 
   .works {
-    position: relative;
-    width: 100%;
-    max-width: none;
-    height: 100svh;
-    min-height: 100svh;
-    padding: 0;
-    margin: 0;
-    display: block;
-    overflow: hidden;
-    background: transparent;
-  }
-
-  .works::before {
-    display: none;
+    padding: 32px 16px 44px;
+    justify-content: flex-start;
+    min-height: auto;
   }
 
   .works-header {
-    display: none;
+    margin: 0 0 24px;
   }
 
   .work-grid {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 0;
-    padding: 0;
-    margin: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    scroll-snap-type: y mandatory;
-    scroll-snap-stop: always;
-    scroll-behavior: smooth;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    align-items: center;
+    gap: 28px;
+    width: 100%;
   }
 
-  .work-grid::-webkit-scrollbar {
-    display: none;
-  }
+  /* УБРАН ВНЕШНИЙ ЧЁРНЫЙ КОНТЕЙНЕР */
 
   .work-slot {
-    position: relative;
-    flex: 0 0 100%;
     width: 100%;
-    max-width: none;
-    height: 100%;
-    min-height: 100%;
+    max-width: 270px;
     padding: 0;
-    margin: 0;
-    border: 0;
+    border: none;
     border-radius: 0;
     background: transparent;
-    display: flex;
-    justify-content: center;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    scroll-margin-top: 20px;
   }
 
   .work-card {
-    position: absolute;
-    inset: 0;
     width: 100%;
-    height: 100%;
-    max-width: none;
-    margin: 0;
+    max-width: 270px;
+    margin: 0 auto;
   }
 
+  /* КОМПАКТНЫЕ ВИДЕО */
+
   .frame {
-    position: absolute;
-    inset: 0;
+    position: relative;
     width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    transform: none;
+    aspect-ratio: 9 / 16;
+    max-height: 480px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    background: #101217;
   }
 
   .work-video {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    background: transparent;
   }
 
-  .video-toggle {
-    border-radius: 0;
-  }
+  /* ЗВУК */
 
   .video-controls {
-    left: 16px;
-    bottom: max(20px,env(safe-area-inset-bottom));
     width: auto;
     padding: 3px;
-    border-radius: 12px;
   }
 
   .video-volume {
@@ -768,25 +774,29 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   }
 
   .works-bottom {
-    display: none;
+    margin-top: 32px;
   }
 
-  .mobile-back-top, .work-dots {
+  .mobile-back-top,
+  .work-dots {
     display: none;
   }
 }
 
-/* REDUCED MOTION */
+/* УМЕНЬШЕНИЕ ДВИЖЕНИЯ */
 
 @media (prefers-reduced-motion:reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
 
-  .btn:hover, .work-card:hover .frame {
+  .btn:hover,
+  .work-card:hover .frame {
     transform: none;
   }
 }
