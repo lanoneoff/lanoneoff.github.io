@@ -64,11 +64,12 @@ if (emailBtn) {
   });
 }
 
-// Основные ссылки на карточки и видео
+// Основные ссылки на сетку, карточки и видео
+const workGrid = document.querySelector(".work-grid");
 const cards = Array.from(document.querySelectorAll(".work-card"));
 const videos = Array.from(document.querySelectorAll(".work-video"));
 
-// Плавный переход к работам и наверх
+// Переход к работам и наверх (механика из старого скрипта, без горизонтальной карусели)
 document.addEventListener("click", (event) => {
   const link = event.target.closest("[data-scroll]");
   if (!link) return;
@@ -76,18 +77,27 @@ document.addEventListener("click", (event) => {
   const selector = link.getAttribute("data-scroll");
   if (!selector || !selector.startsWith("#")) return;
 
-  const target = document.querySelector(selector);
-  if (!target) return;
-
-  event.preventDefault();
-
+  const isMobile = window.matchMedia("(max-width: 720px)").matches;
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
+  const target =
+    selector === "#works" && isMobile
+      ? document.querySelector(".work-slot .frame") || document.querySelector(selector)
+      : document.querySelector(selector);
+
+  if (!target) return;
+
+  event.preventDefault();
+
+  if (selector === "#works" && isMobile && workGrid) {
+    workGrid.scrollTo({ left: 0, behavior: "instant" });
+  }
+
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
-    block: "start"
+    block: selector === "#works" && isMobile ? "center" : "start"
   });
 });
 
@@ -168,7 +178,7 @@ cards.forEach((card, index) => {
   const muteButton = card.querySelector(".video-mute");
   const volumeSlider = card.querySelector(".video-volume");
 
-  if (!video || !muteButton || !volumeSlider) return;
+  if (!video || !toggleButton || !muteButton || !volumeSlider) return;
 
   const videoNumber = index + 1;
 
@@ -190,12 +200,10 @@ cards.forEach((card, index) => {
 
   function updatePlaybackUI() {
     const isPaused = video.paused;
-    if (toggleButton) {
-      toggleButton.setAttribute(
-        "aria-label",
-        `${isPaused ? "Play" : "Pause"} video ${videoNumber}`
-      );
-    }
+    toggleButton.setAttribute(
+      "aria-label",
+      `${isPaused ? "Play" : "Pause"} video ${videoNumber}`
+    );
     card.classList.toggle("is-playing", !isPaused);
   }
 
@@ -240,10 +248,7 @@ cards.forEach((card, index) => {
     }
   }
 
-  if (toggleButton) {
-    toggleButton.addEventListener("click", togglePlay);
-  }
-  video.addEventListener("click", togglePlay);
+  toggleButton.addEventListener("click", togglePlay);
 
   video.addEventListener("waiting", () => card.classList.add("is-loading"));
   video.addEventListener("canplay", () => card.classList.remove("is-loading"));
