@@ -69,26 +69,6 @@ const workGrid = document.querySelector(".work-grid");
 const cards = Array.from(document.querySelectorAll(".work-card"));
 const videos = Array.from(document.querySelectorAll(".work-video"));
 
-function getCardCenterLeft(card) {
-  if (!workGrid || !card) return 0;
-  const gridRect = workGrid.getBoundingClientRect();
-  const cardRect = card.getBoundingClientRect();
-  const rawLeft =
-    workGrid.scrollLeft +
-    (cardRect.left - gridRect.left) -
-    (gridRect.width - cardRect.width) / 2;
-  const maxLeft = Math.max(0, workGrid.scrollWidth - workGrid.clientWidth);
-  return Math.min(maxLeft, Math.max(0, rawLeft));
-}
-
-function scrollCardToCenter(card, behavior = "smooth") {
-  if (!workGrid || !card) return;
-  workGrid.scrollTo({
-    left: getCardCenterLeft(card),
-    behavior
-  });
-}
-
 // Переход к работам и наверх
 document.addEventListener("click", (event) => {
   const link = event.target.closest("[data-scroll]");
@@ -102,21 +82,23 @@ document.addEventListener("click", (event) => {
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
-  const target = document.querySelector(selector);
+  const target =
+    selector === "#works" && isMobile
+      ? document.querySelector(".work-card .frame") || document.querySelector(selector)
+      : document.querySelector(selector);
+
   if (!target) return;
 
   event.preventDefault();
 
+  if (selector === "#works" && isMobile && workGrid) {
+    workGrid.scrollTo({ left: 0, behavior: "instant" });
+  }
+
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
-    block: "start"
+    block: selector === "#works" && isMobile ? "center" : "start"
   });
-
-  if (selector === "#works" && isMobile && workGrid && cards[0]) {
-    requestAnimationFrame(() => {
-      scrollCardToCenter(cards[0], "instant");
-    });
-  }
 });
 
 // Подсветка курсора на ПК
@@ -255,10 +237,9 @@ cards.forEach((card, index) => {
     if (video.paused) {
       try {
         card.classList.add("is-loading");
-        if (video.readyState === 0) video.load();
         await video.play();
-      } catch {
-        // Игнорируем отказ воспроизведения
+      } catch (error) {
+        console.error("Could not play video:", error);
       } finally {
         card.classList.remove("is-loading");
       }
@@ -317,21 +298,17 @@ if (workGrid && cards.length > 1) {
   dotsWrap.className = "work-dots";
   dotsWrap.setAttribute("aria-label", "Video navigation");
 
-  let activeIndex = 0;
-
-  function setActiveDot(index) {
-    activeIndex = index;
-    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === index));
-  }
-
   const dots = cards.map((card, index) => {
     const dot = document.createElement("button");
     dot.type = "button";
     dot.className = index === 0 ? "work-dot is-active" : "work-dot";
     dot.setAttribute("aria-label", `Go to video ${index + 1}`);
     dot.addEventListener("click", () => {
-      setActiveDot(index);
-      scrollCardToCenter(card, "smooth");
+      card.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest"
+      });
     });
     dotsWrap.appendChild(dot);
     return dot;
@@ -339,30 +316,14 @@ if (workGrid && cards.length > 1) {
 
   workGrid.insertAdjacentElement("afterend", dotsWrap);
 
-  function syncCarouselStartOnLoad() {
+  function resetCarouselToStart() {
     if (!window.matchMedia("(max-width: 720px)").matches) return;
-    if (workGrid.scrollLeft > 2) return;
-    scrollCardToCenter(cards[0], "instant");
-    setActiveDot(0);
+    workGrid.scrollTo({ left: 0, behavior: "instant" });
+    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === 0));
   }
 
-  window.addEventListener("load", syncCarouselStartOnLoad, { once: true });
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) syncCarouselStartOnLoad();
-  });
-
-  let lastWidth = window.innerWidth;
-  window.addEventListener(
-    "resize",
-    () => {
-      const currentWidth = window.innerWidth;
-      if (Math.abs(currentWidth - lastWidth) < 40) return;
-      lastWidth = currentWidth;
-      if (!window.matchMedia("(max-width: 720px)").matches) return;
-      scrollCardToCenter(cards[activeIndex] || cards[0], "instant");
-    },
-    { passive: true }
-  );
+  resetCarouselToStart();
+  window.addEventListener("resize", resetCarouselToStart, { passive: true });
 
   let rafDots = null;
   workGrid.addEventListener(
@@ -371,14 +332,12 @@ if (workGrid && cards.length > 1) {
       if (rafDots !== null) return;
       rafDots = requestAnimationFrame(() => {
         rafDots = null;
-        const gridRect = workGrid.getBoundingClientRect();
-        const gridCenter = gridRect.left + gridRect.width / 2;
+        const gridCenter = workGrid.scrollLeft + workGrid.clientWidth / 2;
         let closestIndex = 0;
         let minDist = Infinity;
 
         cards.forEach((card, index) => {
-          const cardRect = card.getBoundingClientRect();
-          const cardCenter = cardRect.left + cardRect.width / 2;
+          const cardCenter = card.offsetLeft + card.offsetWidth / 2;
           const dist = Math.abs(cardCenter - gridCenter);
           if (dist < minDist) {
             minDist = dist;
@@ -386,7 +345,9 @@ if (workGrid && cards.length > 1) {
           }
         });
 
-        setActiveDot(closestIndex);
+        dots.forEach((dot, index) => {
+          dot.classList.toggle("is-active", index === closestIndex);
+        });
       });
     },
     { passive: true }
@@ -418,3 +379,4 @@ document.addEventListener("visibilitychange", () => {
     });
   }
 });
+```[cite: 1]

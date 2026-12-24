@@ -502,14 +502,12 @@ input:focus-visible {
   justify-content: center;
   align-items: center;
   gap: 31px;
-  background: transparent;
 }
 
 .work-card {
   width: 100%;
   max-width: 326px;
   margin: 0 auto;
-  background: transparent;
 }
 
 .frame {
@@ -519,8 +517,7 @@ input:focus-visible {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 20px;
-  background: transparent;
-  transform: translateZ(0);
+  background: #101217;
   box-shadow:
     0 22px 50px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
@@ -537,7 +534,7 @@ input:focus-visible {
   height: 100%;
   display: block;
   object-fit: cover;
-  background: transparent;
+  background: #101217;
 }
 
 .video-toggle {
@@ -773,9 +770,10 @@ input:focus-visible {
     gap: 16px;
     width: 100%;
     padding: 4px calc(50% - var(--card-w) / 2) 8px;
+    scroll-padding-inline: calc(50% - var(--card-w) / 2);
     overflow-x: auto;
     overflow-y: hidden;
-    scroll-snap-type: x proximity;
+    scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -792,7 +790,7 @@ input:focus-visible {
     max-width: none;
     margin: 0;
     scroll-snap-align: center;
-    scroll-snap-stop: normal;
+    scroll-snap-stop: always;
   }
 
   .work-card .frame {
@@ -926,15 +924,6 @@ const workGrid = document.querySelector(".work-grid");
 const cards = Array.from(document.querySelectorAll(".work-card"));
 const videos = Array.from(document.querySelectorAll(".work-video"));
 
-function scrollCardToCenter(card, behavior = "smooth") {
-  if (!workGrid || !card) return;
-  const targetLeft =
-    card.offsetLeft - (workGrid.clientWidth - card.offsetWidth) / 2;
-  const maxLeft = Math.max(0, workGrid.scrollWidth - workGrid.clientWidth);
-  const clampedLeft = Math.min(maxLeft, Math.max(0, targetLeft));
-  workGrid.scrollTo({ left: clampedLeft, behavior });
-}
-
 // Переход к работам и наверх
 document.addEventListener("click", (event) => {
   const link = event.target.closest("[data-scroll]");
@@ -948,18 +937,22 @@ document.addEventListener("click", (event) => {
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
-  const target = document.querySelector(selector);
+  const target =
+    selector === "#works" && isMobile
+      ? document.querySelector(".work-card .frame") || document.querySelector(selector)
+      : document.querySelector(selector);
+
   if (!target) return;
 
   event.preventDefault();
 
-  if (selector === "#works" && isMobile && workGrid && cards[0]) {
-    scrollCardToCenter(cards[0], "instant");
+  if (selector === "#works" && isMobile && workGrid) {
+    workGrid.scrollTo({ left: 0, behavior: "instant" });
   }
 
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
-    block: "start"
+    block: selector === "#works" && isMobile ? "center" : "start"
   });
 });
 
@@ -1166,8 +1159,11 @@ if (workGrid && cards.length > 1) {
     dot.className = index === 0 ? "work-dot is-active" : "work-dot";
     dot.setAttribute("aria-label", `Go to video ${index + 1}`);
     dot.addEventListener("click", () => {
-      scrollCardToCenter(card, "smooth");
-      dots.forEach((d, i) => d.classList.toggle("is-active", i === index));
+      card.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest"
+      });
     });
     dotsWrap.appendChild(dot);
     return dot;
@@ -1177,16 +1173,11 @@ if (workGrid && cards.length > 1) {
 
   function resetCarouselToStart() {
     if (!window.matchMedia("(max-width: 720px)").matches) return;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        scrollCardToCenter(cards[0], "instant");
-        dots.forEach((dot, i) => dot.classList.toggle("is-active", i === 0));
-      });
-    });
+    workGrid.scrollTo({ left: 0, behavior: "instant" });
+    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === 0));
   }
 
   resetCarouselToStart();
-  window.addEventListener("pageshow", resetCarouselToStart, { passive: true });
   window.addEventListener("resize", resetCarouselToStart, { passive: true });
 
   let rafDots = null;
@@ -1243,4 +1234,4 @@ document.addEventListener("visibilitychange", () => {
     });
   }
 });
-```[cite: 1]
+```[cite: 1, 2]
