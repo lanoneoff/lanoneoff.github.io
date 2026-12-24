@@ -68,7 +68,7 @@ if (emailBtn) {
 const cards = Array.from(document.querySelectorAll(".work-card"));
 const videos = Array.from(document.querySelectorAll(".work-video"));
 
-// Переход к работам и наверх
+// Плавный переход к работам и наверх
 document.addEventListener("click", (event) => {
   const link = event.target.closest("[data-scroll]");
   if (!link) return;
