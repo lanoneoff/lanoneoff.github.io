@@ -64,8 +64,7 @@ if (emailBtn) {
   });
 }
 
-// Основные ссылки на сетку, карточки и видео
-const workGrid = document.querySelector(".work-grid");
+// Основные ссылки на карточки и видео
 const cards = Array.from(document.querySelectorAll(".work-card"));
 const videos = Array.from(document.querySelectorAll(".work-video"));
 
@@ -77,27 +76,18 @@ document.addEventListener("click", (event) => {
   const selector = link.getAttribute("data-scroll");
   if (!selector || !selector.startsWith("#")) return;
 
-  const isMobile = window.matchMedia("(max-width: 720px)").matches;
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
-
-  const target =
-    selector === "#works" && isMobile
-      ? document.querySelector(".work-card .frame") || document.querySelector(selector)
-      : document.querySelector(selector);
-
+  const target = document.querySelector(selector);
   if (!target) return;
 
   event.preventDefault();
 
-  if (selector === "#works" && isMobile && workGrid) {
-    workGrid.scrollTo({ left: 0, behavior: "instant" });
-  }
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
 
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
-    block: selector === "#works" && isMobile ? "center" : "start"
+    block: "start"
   });
 });
 
@@ -292,68 +282,6 @@ cards.forEach((card, index) => {
   updateVolumeUI();
 });
 
-// Точки-индикаторы под горизонтальной каруселью на мобилке
-if (workGrid && cards.length > 1) {
-  const dotsWrap = document.createElement("div");
-  dotsWrap.className = "work-dots";
-  dotsWrap.setAttribute("aria-label", "Video navigation");
-
-  const dots = cards.map((card, index) => {
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.className = index === 0 ? "work-dot is-active" : "work-dot";
-    dot.setAttribute("aria-label", `Go to video ${index + 1}`);
-    dot.addEventListener("click", () => {
-      card.scrollIntoView({
-        behavior: "smooth",
-        inline: "center",
-        block: "nearest"
-      });
-    });
-    dotsWrap.appendChild(dot);
-    return dot;
-  });
-
-  workGrid.insertAdjacentElement("afterend", dotsWrap);
-
-  function resetCarouselToStart() {
-    if (!window.matchMedia("(max-width: 720px)").matches) return;
-    workGrid.scrollTo({ left: 0, behavior: "instant" });
-    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === 0));
-  }
-
-  resetCarouselToStart();
-  window.addEventListener("resize", resetCarouselToStart, { passive: true });
-
-  let rafDots = null;
-  workGrid.addEventListener(
-    "scroll",
-    () => {
-      if (rafDots !== null) return;
-      rafDots = requestAnimationFrame(() => {
-        rafDots = null;
-        const gridCenter = workGrid.scrollLeft + workGrid.clientWidth / 2;
-        let closestIndex = 0;
-        let minDist = Infinity;
-
-        cards.forEach((card, index) => {
-          const cardCenter = card.offsetLeft + card.offsetWidth / 2;
-          const dist = Math.abs(cardCenter - gridCenter);
-          if (dist < minDist) {
-            minDist = dist;
-            closestIndex = index;
-          }
-        });
-
-        dots.forEach((dot, index) => {
-          dot.classList.toggle("is-active", index === closestIndex);
-        });
-      });
-    },
-    { passive: true }
-  );
-}
-
 // Пауза при уходе из кадра
 if ("IntersectionObserver" in window) {
   const pauseObserver = new IntersectionObserver(
@@ -379,4 +307,3 @@ document.addEventListener("visibilitychange", () => {
     });
   }
 });
-```[cite: 1]
