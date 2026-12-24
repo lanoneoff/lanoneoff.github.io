@@ -69,6 +69,15 @@ const workGrid = document.querySelector(".work-grid");
 const cards = Array.from(document.querySelectorAll(".work-card"));
 const videos = Array.from(document.querySelectorAll(".work-video"));
 
+function scrollCardToCenter(card, behavior = "smooth") {
+  if (!workGrid || !card) return;
+  const targetLeft =
+    card.offsetLeft - (workGrid.clientWidth - card.offsetWidth) / 2;
+  const maxLeft = Math.max(0, workGrid.scrollWidth - workGrid.clientWidth);
+  const clampedLeft = Math.min(maxLeft, Math.max(0, targetLeft));
+  workGrid.scrollTo({ left: clampedLeft, behavior });
+}
+
 // Переход к работам и наверх
 document.addEventListener("click", (event) => {
   const link = event.target.closest("[data-scroll]");
@@ -82,22 +91,18 @@ document.addEventListener("click", (event) => {
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
-  const target =
-    selector === "#works" && isMobile
-      ? document.querySelector(".work-card .frame") || document.querySelector(selector)
-      : document.querySelector(selector);
-
+  const target = document.querySelector(selector);
   if (!target) return;
 
   event.preventDefault();
 
-  if (selector === "#works" && isMobile && workGrid) {
-    workGrid.scrollTo({ left: 0, behavior: "instant" });
+  if (selector === "#works" && isMobile && workGrid && cards[0]) {
+    scrollCardToCenter(cards[0], "instant");
   }
 
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
-    block: selector === "#works" && isMobile ? "center" : "start"
+    block: "start"
   });
 });
 
@@ -304,11 +309,8 @@ if (workGrid && cards.length > 1) {
     dot.className = index === 0 ? "work-dot is-active" : "work-dot";
     dot.setAttribute("aria-label", `Go to video ${index + 1}`);
     dot.addEventListener("click", () => {
-      card.scrollIntoView({
-        behavior: "smooth",
-        inline: "center",
-        block: "nearest"
-      });
+      scrollCardToCenter(card, "smooth");
+      dots.forEach((d, i) => d.classList.toggle("is-active", i === index));
     });
     dotsWrap.appendChild(dot);
     return dot;
@@ -318,11 +320,16 @@ if (workGrid && cards.length > 1) {
 
   function resetCarouselToStart() {
     if (!window.matchMedia("(max-width: 720px)").matches) return;
-    workGrid.scrollTo({ left: 0, behavior: "instant" });
-    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === 0));
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        scrollCardToCenter(cards[0], "instant");
+        dots.forEach((dot, i) => dot.classList.toggle("is-active", i === 0));
+      });
+    });
   }
 
   resetCarouselToStart();
+  window.addEventListener("pageshow", resetCarouselToStart, { passive: true });
   window.addEventListener("resize", resetCarouselToStart, { passive: true });
 
   let rafDots = null;
@@ -379,4 +386,4 @@ document.addEventListener("visibilitychange", () => {
     });
   }
 });
-```[cite: 2]
+```[cite: 1]
