@@ -701,7 +701,8 @@ input:focus-visible {
   justify-content: center;
 }
 
-.mobile-back-top {
+.mobile-back-top,
+.work-dots {
   display: none;
 }
 
@@ -727,7 +728,7 @@ input:focus-visible {
   }
 }
 
-/* Телефоны */
+/* Телефоны — горизонтальная карусель */
 
 @media (max-width: 720px) {
   .bg-grid-lit,
@@ -749,27 +750,41 @@ input:focus-visible {
   }
 
   .works {
-    min-height: 0;
-    padding: 24px 20px 48px;
-    display: block;
+    min-height: 100svh;
+    padding: 24px 0 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   .works-header {
-    margin: 0 0 20px;
-    padding-top: 6px;
+    margin: 0 0 18px;
+    padding: 0 20px;
   }
 
   .work-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 24px;
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    width: 100%;
+    padding: 4px 10vw 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .work-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .work-card {
     position: relative;
-    width: 100%;
-    max-width: 352px;
-    margin: 0 auto;
+    flex: 0 0 80vw;
+    max-width: 340px;
+    margin: 0;
+    scroll-snap-align: center;
   }
 
   .work-card .frame {
@@ -777,36 +792,36 @@ input:focus-visible {
     aspect-ratio: 9 / 16;
   }
 
-  .mobile-back-top {
-    position: absolute;
-    z-index: 5;
-    top: 50%;
-    right: 6px;
-    transform: translateY(-50%);
-
+  /* Точки-индикаторы под каруселью */
+  .work-dots {
     display: flex;
-    align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 12px;
-    background: rgba(15, 17, 22, 0.82);
-    color: var(--cream);
-    text-decoration: none;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    gap: 8px;
+    margin-top: 16px;
   }
 
-  .mobile-back-top svg {
-    width: 18px;
-    height: 18px;
+  .work-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+    transition: width 0.25s var(--ease), background-color 0.25s var(--ease);
+    cursor: pointer;
+  }
+
+  .work-dot.is-active {
+    width: 22px;
+    background: var(--cream);
+  }
+
+  .mobile-back-top {
+    display: none;
   }
 
   .works-bottom {
-    display: none;
+    margin-top: 20px;
   }
 }
 

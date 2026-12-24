@@ -72,18 +72,23 @@ document.addEventListener("click", (event) => {
   const selector = link.getAttribute("data-scroll");
   if (!selector || !selector.startsWith("#")) return;
 
+  const isMobile = window.matchMedia("(max-width: 720px)").matches;
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
-  const target = document.querySelector(selector);
+  const target =
+    selector === "#works" && isMobile
+      ? document.querySelector(".work-card .frame") || document.querySelector(selector)
+      : document.querySelector(selector);
+
   if (!target) return;
 
   event.preventDefault();
 
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
-    block: "start"
+    block: selector === "#works" && isMobile ? "center" : "start"
   });
 });
 
@@ -156,10 +161,11 @@ function createSoundSvg(muted) {
 const soundIconTemplate = createSoundSvg(false);
 const mutedIconTemplate = createSoundSvg(true);
 
+const cards = Array.from(document.querySelectorAll(".work-card"));
 const videos = Array.from(document.querySelectorAll(".work-video"));
 
 // Управление роликами
-document.querySelectorAll(".work-card").forEach((card, index) => {
+cards.forEach((card, index) => {
   const frame = card.querySelector(".frame");
   const video = card.querySelector(".work-video");
   const toggleButton = card.querySelector(".video-toggle");
@@ -279,6 +285,60 @@ document.querySelectorAll(".work-card").forEach((card, index) => {
   updatePlaybackUI();
   updateVolumeUI();
 });
+
+// Точки-индикаторы под горизонтальной каруселью на мобилке
+const workGrid = document.querySelector(".work-grid");
+if (workGrid && cards.length > 1) {
+  const dotsWrap = document.createElement("div");
+  dotsWrap.className = "work-dots";
+  dotsWrap.setAttribute("aria-label", "Video navigation");
+
+  const dots = cards.map((card, index) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = index === 0 ? "work-dot is-active" : "work-dot";
+    dot.setAttribute("aria-label", `Go to video ${index + 1}`);
+    dot.addEventListener("click", () => {
+      card.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest"
+      });
+    });
+    dotsWrap.appendChild(dot);
+    return dot;
+  });
+
+  workGrid.insertAdjacentElement("afterend", dotsWrap);
+
+  let rafDots = null;
+  workGrid.addEventListener(
+    "scroll",
+    () => {
+      if (rafDots !== null) return;
+      rafDots = requestAnimationFrame(() => {
+        rafDots = null;
+        const gridCenter = workGrid.scrollLeft + workGrid.clientWidth / 2;
+        let closestIndex = 0;
+        let minDist = Infinity;
+
+        cards.forEach((card, index) => {
+          const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+          const dist = Math.abs(cardCenter - gridCenter);
+          if (dist < minDist) {
+            minDist = dist;
+            closestIndex = index;
+          }
+        });
+
+        dots.forEach((dot, index) => {
+          dot.classList.toggle("is-active", index === closestIndex);
+        });
+      });
+    },
+    { passive: true }
+  );
+}
 
 // Пауза при уходе из кадра
 if ("IntersectionObserver" in window) {
