@@ -90,7 +90,7 @@ document.addEventListener("click", (event) => {
 
   const target =
     selector === "#works" && isMobile
-      ? document.querySelector(".work-slot .frame") ||
+      ? document.querySelector("#work-1") ||
         document.querySelector(selector)
       : document.querySelector(selector);
 
@@ -363,37 +363,88 @@ cards.forEach((card, index) => {
 });
 
 
-// MOBILE REELS AUTOPLAY — observe against the page viewport.
+// MOBILE REELS AUTOPLAY
+// Pick the video closest to the viewport center. The page itself scrolls;
+// there is no nested scroll root, which keeps upward and downward swipes consistent.
+
 function activateVideo(video) {
   if (!video || document.hidden) return;
+
   if (activeVideo === video && !video.paused) return;
-  videos.forEach((other) => { if (other !== video) other.pause(); });
+
+  videos.forEach((other) => {
+    if (other !== video) other.pause();
+  });
+
   activeVideo = video;
-  video.play().catch((error) => console.warn("Autoplay blocked:", error));
+
+  video.play().catch((error) => {
+    console.warn("Autoplay blocked:", error);
+  });
 }
 
-let videoObserver = null;
-function setupVideoObserver() {
-  if (videoObserver) videoObserver.disconnect();
-  videoObserver = new IntersectionObserver((entries) => {
-    const visible = entries.filter((entry) => entry.isIntersecting)
-      .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-    if (visible.length && visible[0].intersectionRatio >= 0.5) activateVideo(visible[0].target);
-  }, { root:null, threshold:[0,0.15,0.3,0.5,0.7,0.9,1] });
-  videos.forEach((video) => videoObserver.observe(video));
-}
-setupVideoObserver();
-mobileMode.addEventListener("change", setupVideoObserver);
+let playbackFrame = null;
 
-// Stop videos when their cards leave the viewport.
-if ("IntersectionObserver" in window) {
-  const pauseObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.intersectionRatio < 0.15 && !entry.target.paused) entry.target.pause();
-    });
-  }, { root:null, threshold:[0,0.15] });
-  videos.forEach((video) => pauseObserver.observe(video));
+function updateActiveVideo() {
+  playbackFrame = null;
+  if (document.hidden || !videos.length) return;
+
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  const viewportCenter = viewportHeight / 2;
+  const mobile = mobileMode.matches;
+  const minimumVisibleRatio = mobile ? 0.28 : 0.65;
+
+  let bestVideo = null;
+  let bestDistance = Infinity;
+
+  videos.forEach((video) => {
+    const rect = video.getBoundingClientRect();
+    const visibleTop = Math.max(0, rect.top);
+    const visibleBottom = Math.min(viewportHeight, rect.bottom);
+    const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+    const visibleRatio = visibleHeight / Math.max(1, rect.height);
+
+    if (visibleRatio < minimumVisibleRatio) return;
+
+    const videoCenter = (rect.top + rect.bottom) / 2;
+    const distance = Math.abs(videoCenter - viewportCenter);
+
+    if (distance < bestDistance) {
+      bestVideo = video;
+      bestDistance = distance;
+    }
+  });
+
+  if (bestVideo) {
+    activateVideo(bestVideo);
+    return;
+  }
+
+  if (activeVideo) {
+    const rect = activeVideo.getBoundingClientRect();
+    const visibleTop = Math.max(0, rect.top);
+    const visibleBottom = Math.min(viewportHeight, rect.bottom);
+    const visibleRatio = Math.max(0, visibleBottom - visibleTop) / Math.max(1, rect.height);
+
+    if (visibleRatio < 0.12) {
+      activeVideo.pause();
+      activeVideo = null;
+    }
+  }
 }
+
+function requestPlaybackUpdate() {
+  if (playbackFrame !== null) return;
+  playbackFrame = window.requestAnimationFrame(updateActiveVideo);
+}
+
+window.addEventListener("scroll", requestPlaybackUpdate, { passive: true });
+window.addEventListener("resize", requestPlaybackUpdate, { passive: true });
+window.addEventListener("orientationchange", () => {
+  window.setTimeout(requestPlaybackUpdate, 150);
+}, { passive: true });
+
+requestPlaybackUpdate();
 
 // PAUSE WHEN SWITCHING TABS
 
@@ -402,7 +453,7 @@ document.addEventListener("visibilitychange", () => {
     videos.forEach((video) => video.pause());
     activeVideo = null;
   } else {
-    setupVideoObserver();
+    requestPlaybackUpdate();
   }
 });
 
