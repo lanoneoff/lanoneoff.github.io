@@ -64,6 +64,11 @@ if (emailBtn) {
   });
 }
 
+// Основные ссылки на сетку, карточки и видео
+const workGrid = document.querySelector(".work-grid");
+const cards = Array.from(document.querySelectorAll(".work-card"));
+const videos = Array.from(document.querySelectorAll(".work-video"));
+
 // Переход к работам и наверх
 document.addEventListener("click", (event) => {
   const link = event.target.closest("[data-scroll]");
@@ -85,6 +90,10 @@ document.addEventListener("click", (event) => {
   if (!target) return;
 
   event.preventDefault();
+
+  if (selector === "#works" && isMobile && workGrid) {
+    workGrid.scrollTo({ left: 0, behavior: "instant" });
+  }
 
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
@@ -160,9 +169,6 @@ function createSoundSvg(muted) {
 
 const soundIconTemplate = createSoundSvg(false);
 const mutedIconTemplate = createSoundSvg(true);
-
-const cards = Array.from(document.querySelectorAll(".work-card"));
-const videos = Array.from(document.querySelectorAll(".work-video"));
 
 // Управление роликами
 cards.forEach((card, index) => {
@@ -287,7 +293,6 @@ cards.forEach((card, index) => {
 });
 
 // Точки-индикаторы под горизонтальной каруселью на мобилке
-const workGrid = document.querySelector(".work-grid");
 if (workGrid && cards.length > 1) {
   const dotsWrap = document.createElement("div");
   dotsWrap.className = "work-dots";
@@ -310,6 +315,15 @@ if (workGrid && cards.length > 1) {
   });
 
   workGrid.insertAdjacentElement("afterend", dotsWrap);
+
+  function resetCarouselToStart() {
+    if (!window.matchMedia("(max-width: 720px)").matches) return;
+    workGrid.scrollTo({ left: 0, behavior: "instant" });
+    dots.forEach((dot, i) => dot.classList.toggle("is-active", i === 0));
+  }
+
+  resetCarouselToStart();
+  window.addEventListener("resize", resetCarouselToStart, { passive: true });
 
   let rafDots = null;
   workGrid.addEventListener(
@@ -365,3 +379,4 @@ document.addEventListener("visibilitychange", () => {
     });
   }
 });
+```[cite: 2]
