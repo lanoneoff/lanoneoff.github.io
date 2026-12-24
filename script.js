@@ -72,16 +72,11 @@ document.addEventListener("click", (event) => {
   const selector = link.getAttribute("data-scroll");
   if (!selector || !selector.startsWith("#")) return;
 
-  const isMobile = window.matchMedia("(max-width: 720px)").matches;
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
-  const target =
-    selector === "#works" && isMobile
-      ? document.querySelector(".works")
-      : document.querySelector(selector);
-
+  const target = document.querySelector(selector);
   if (!target) return;
 
   event.preventDefault();
@@ -285,11 +280,7 @@ document.querySelectorAll(".work-card").forEach((card, index) => {
   updateVolumeUI();
 });
 
-// Пауза при уходе из кадра (на мобилке учитываем скролл внутри .work-grid)
-const workGrid = document.querySelector(".work-grid");
-const isMobileGrid = window.matchMedia("(max-width: 720px)").matches;
-const observerRoot = isMobileGrid && workGrid ? workGrid : null;
-
+// Пауза при уходе из кадра
 if ("IntersectionObserver" in window) {
   const pauseObserver = new IntersectionObserver(
     (entries) => {
@@ -300,7 +291,7 @@ if ("IntersectionObserver" in window) {
         }
       });
     },
-    { root: observerRoot, threshold: [0, 0.25] }
+    { threshold: [0, 0.25] }
   );
 
   videos.forEach((video) => pauseObserver.observe(video));
@@ -314,4 +305,14 @@ document.addEventListener("visibilitychange", () => {
     });
   }
 });
-```[cite: 2]
+```[cite: 2, 3]
+
+### Проверка после замены
+1. **Скролл и сетка:** на ПК — 3 вертикальные карточки `9/16` с ореолом сзади; на телефоне — обычный плавный вертикальный скролл между роликами без застреваний[cite: 3, 4].
+2. **Воспроизведение:** нажми на любой ролик — он должен запуститься без ошибок в консоли (F12 → Console) и ставить остальные на паузу[cite: 2].
+3. **Кнопка наверх на узком экране:** проверь ширину `360–390px` — `.mobile-back-top` стоит справа от карточки и не перекрывает звук.
+
+<ElicitationsGroup message="Если после отката всё равно что-то не так:">
+  <Elicitation label="Видео не стартует" query="После отката видео всё равно не воспроизводятся. Что проверить в консоли и путях к файлам?"/>
+  <Elicitation label="Стрелка уехала за экран" query="На узком экране кнопка mobile-back-top вылезает за край. Как её поставить под карточку?"/>
+</ElicitationsGroup>

@@ -25,6 +25,7 @@ body {
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
 }
 
 a:focus-visible,
@@ -729,11 +730,6 @@ input:focus-visible {
 /* Телефоны */
 
 @media (max-width: 720px) {
-  html {
-    scroll-snap-type: none;
-    scroll-behavior: smooth;
-  }
-
   .bg-grid-lit,
   .cursor-glow {
     display: none;
@@ -754,59 +750,45 @@ input:focus-visible {
 
   .works {
     min-height: 0;
-    padding: 24px 20px 32px;
+    padding: 24px 20px 48px;
     display: block;
   }
 
   .works-header {
-    margin: 0 0 14px;
+    margin: 0 0 20px;
     padding-top: 6px;
   }
 
-  /* Отдельная Reels-лента с жёстким перелистыванием */
   .work-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    height: 82svh;
-    overflow-y: auto;
-    scroll-snap-type: y mandatory;
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
   }
 
   .work-card {
     position: relative;
-    flex: 0 0 100%;
     width: 100%;
-    max-width: none;
-    height: 100%;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    max-width: 352px;
+    margin: 0 auto;
   }
 
   .work-card .frame {
     width: 100%;
-    max-width: min(352px, calc((82svh - 24px) * 9 / 16));
+    aspect-ratio: 9 / 16;
   }
 
   .mobile-back-top {
     position: absolute;
     z-index: 5;
     top: 50%;
-    right: 6px;
+    right: -46px;
     transform: translateY(-50%);
 
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
 
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 12px;
@@ -845,325 +827,3 @@ input:focus-visible {
     transform: none;
   }
 }
-```[cite: 3, 4]
-
-### `script.js`
-
-```javascript
-// Копирование email
-const emailBtn = document.getElementById("copyEmailBtn");
-
-if (emailBtn) {
-  const label = emailBtn.querySelector(".btn-label");
-  let feedbackTimeout;
-
-  function showFeedback(message, copied = false) {
-    clearTimeout(feedbackTimeout);
-
-    if (label) label.textContent = message;
-    emailBtn.classList.toggle("copied", copied);
-
-    feedbackTimeout = setTimeout(() => {
-      if (label) label.textContent = "Email";
-      emailBtn.classList.remove("copied");
-    }, 2000);
-  }
-
-  function fallbackCopy(text) {
-    const textarea = document.createElement("textarea");
-
-    textarea.value = text;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.left = "-9999px";
-
-    document.body.appendChild(textarea);
-    textarea.select();
-
-    let success = false;
-
-    try {
-      success = document.execCommand("copy");
-    } catch {
-      success = false;
-    }
-
-    textarea.remove();
-    return success;
-  }
-
-  emailBtn.addEventListener("click", async () => {
-    const email = emailBtn.dataset.email;
-    let copied = false;
-
-    if (navigator.clipboard && window.isSecureContext) {
-      try {
-        await navigator.clipboard.writeText(email);
-        copied = true;
-      } catch {
-        copied = fallbackCopy(email);
-      }
-    } else {
-      copied = fallbackCopy(email);
-    }
-
-    if (copied) {
-      showFeedback("Copied!", true);
-    } else {
-      window.location.href = `mailto:${email}`;
-      showFeedback("Opening email");
-    }
-  });
-}
-
-// Переход к работам и наверх
-document.addEventListener("click", (event) => {
-  const link = event.target.closest("[data-scroll]");
-  if (!link) return;
-
-  const selector = link.getAttribute("data-scroll");
-  if (!selector || !selector.startsWith("#")) return;
-
-  const isMobile = window.matchMedia("(max-width: 720px)").matches;
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
-
-  const target =
-    selector === "#works" && isMobile
-      ? document.querySelector(".works")
-      : document.querySelector(selector);
-
-  if (!target) return;
-
-  event.preventDefault();
-
-  target.scrollIntoView({
-    behavior: reduceMotion ? "instant" : "smooth",
-    block: "start"
-  });
-});
-
-// Подсветка курсора на ПК
-const cursorGlow = document.getElementById("cursorGlow");
-const gridLit = document.getElementById("gridLit");
-
-const canHover = window.matchMedia(
-  "(hover: hover) and (pointer: fine)"
-).matches;
-
-if (canHover) {
-  let rafId = null;
-  let lastX = "-500px";
-  let lastY = "-500px";
-
-  function flushPointer() {
-    rafId = null;
-    [cursorGlow, gridLit].forEach((element) => {
-      if (!element) return;
-      element.style.setProperty("--mx", lastX);
-      element.style.setProperty("--my", lastY);
-    });
-  }
-
-  window.addEventListener(
-    "pointermove",
-    (event) => {
-      lastX = `${event.clientX}px`;
-      lastY = `${event.clientY}px`;
-      if (rafId === null) {
-        rafId = requestAnimationFrame(flushPointer);
-      }
-    },
-    { passive: true }
-  );
-}
-
-// Кэшированные SVG-иконки звука
-function createSoundSvg(muted) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "1.7");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-
-  const speaker = document.createElementNS(ns, "path");
-  speaker.setAttribute("d", "M11 5 6.5 9H3.5v6h3L11 19V5z");
-  svg.appendChild(speaker);
-
-  if (muted) {
-    const cross = document.createElementNS(ns, "path");
-    cross.setAttribute("d", "m15 9 5 6m0-6-5 6");
-    svg.appendChild(cross);
-  } else {
-    const w1 = document.createElementNS(ns, "path");
-    w1.setAttribute("d", "M15 9a4.5 4.5 0 0 1 0 6");
-    const w2 = document.createElementNS(ns, "path");
-    w2.setAttribute("d", "M17.8 6.5a8 8 0 0 1 0 11");
-    svg.append(w1, w2);
-  }
-
-  return svg;
-}
-
-const soundIconTemplate = createSoundSvg(false);
-const mutedIconTemplate = createSoundSvg(true);
-
-const videos = Array.from(document.querySelectorAll(".work-video"));
-
-// Управление роликами
-document.querySelectorAll(".work-card").forEach((card, index) => {
-  const frame = card.querySelector(".frame");
-  const video = card.querySelector(".work-video");
-  const toggleButton = card.querySelector(".video-toggle");
-  const muteButton = card.querySelector(".video-mute");
-  const volumeSlider = card.querySelector(".video-volume");
-
-  if (!video || !toggleButton || !muteButton || !volumeSlider) return;
-
-  const videoNumber = index + 1;
-
-  let progressBar = card.querySelector(".video-progress");
-  let progressFill = card.querySelector(".video-progress-fill");
-  if (!progressBar && frame) {
-    progressBar = document.createElement("div");
-    progressBar.className = "video-progress";
-    progressBar.setAttribute("aria-hidden", "true");
-    progressFill = document.createElement("div");
-    progressFill.className = "video-progress-fill";
-    progressBar.appendChild(progressFill);
-    frame.appendChild(progressBar);
-  }
-
-  let lastVolume = 0.5;
-  video.volume = lastVolume;
-  let lastIconMuted = null;
-
-  function updatePlaybackUI() {
-    const isPaused = video.paused;
-    toggleButton.setAttribute(
-      "aria-label",
-      `${isPaused ? "Play" : "Pause"} video ${videoNumber}`
-    );
-    card.classList.toggle("is-playing", !isPaused);
-  }
-
-  function updateProgressUI() {
-    if (!progressFill || !video.duration || Number.isNaN(video.duration)) return;
-    const pct = Math.min(100, Math.max(0, (video.currentTime / video.duration) * 100));
-    progressFill.style.width = `${pct}%`;
-  }
-
-  function updateVolumeUI() {
-    const silent = video.muted || video.volume === 0;
-    const effectiveVolume = silent ? 0 : video.volume;
-
-    if (lastIconMuted !== silent) {
-      muteButton.replaceChildren(
-        (silent ? mutedIconTemplate : soundIconTemplate).cloneNode(true)
-      );
-      lastIconMuted = silent;
-    }
-
-    muteButton.setAttribute(
-      "aria-label",
-      `${silent ? "Unmute" : "Mute"} video ${videoNumber}`
-    );
-
-    volumeSlider.value = effectiveVolume;
-    volumeSlider.style.setProperty("--volume", `${effectiveVolume * 100}%`);
-  }
-
-  async function togglePlay() {
-    if (video.paused) {
-      try {
-        card.classList.add("is-loading");
-        await video.play();
-      } catch (error) {
-        console.error("Could not play video:", error);
-      } finally {
-        card.classList.remove("is-loading");
-      }
-    } else {
-      video.pause();
-    }
-  }
-
-  toggleButton.addEventListener("click", togglePlay);
-
-  video.addEventListener("waiting", () => card.classList.add("is-loading"));
-  video.addEventListener("canplay", () => card.classList.remove("is-loading"));
-  video.addEventListener("playing", () => {
-    card.classList.remove("is-loading");
-    updatePlaybackUI();
-  });
-
-  video.addEventListener("play", () => {
-    videos.forEach((otherVideo) => {
-      if (otherVideo !== video && !otherVideo.paused) otherVideo.pause();
-    });
-    updatePlaybackUI();
-  });
-
-  video.addEventListener("pause", updatePlaybackUI);
-  video.addEventListener("timeupdate", updateProgressUI);
-
-  muteButton.addEventListener("click", () => {
-    if (video.muted || video.volume === 0) {
-      if (video.volume === 0) video.volume = lastVolume;
-      video.muted = false;
-    } else {
-      lastVolume = video.volume;
-      video.muted = true;
-    }
-    updateVolumeUI();
-  });
-
-  volumeSlider.addEventListener("input", () => {
-    const volume = Number(volumeSlider.value);
-    video.volume = volume;
-    video.muted = volume === 0;
-    if (volume > 0) lastVolume = volume;
-    updateVolumeUI();
-  });
-
-  video.addEventListener("volumechange", updateVolumeUI);
-
-  updatePlaybackUI();
-  updateVolumeUI();
-});
-
-// Пауза при уходе из кадра (на мобилке учитываем скролл внутри .work-grid)
-const workGrid = document.querySelector(".work-grid");
-const isMobileGrid = window.matchMedia("(max-width: 720px)").matches;
-const observerRoot = isMobileGrid && workGrid ? workGrid : null;
-
-if ("IntersectionObserver" in window) {
-  const pauseObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        const video = entry.target;
-        if (entry.intersectionRatio < 0.25 && !video.paused) {
-          video.pause();
-        }
-      });
-    },
-    { root: observerRoot, threshold: [0, 0.25] }
-  );
-
-  videos.forEach((video) => pauseObserver.observe(video));
-}
-
-// Пауза при переходе в другую вкладку или приложение
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    videos.forEach((video) => {
-      if (!video.paused) video.pause();
-    });
-  }
-});
-```[cite: 2]
