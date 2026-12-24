@@ -384,6 +384,7 @@ function activateVideo(video) {
 }
 
 let playbackFrame = null;
+let playbackSettleTimer = null;
 
 function updateActiveVideo() {
   playbackFrame = null;
@@ -434,6 +435,21 @@ function updateActiveVideo() {
 }
 
 function requestPlaybackUpdate() {
+  if (mobileMode.matches) {
+    // Wait for native momentum scrolling to settle before switching videos.
+    if (playbackSettleTimer !== null) {
+      window.clearTimeout(playbackSettleTimer);
+    }
+    playbackSettleTimer = window.setTimeout(() => {
+      playbackSettleTimer = null;
+      if (playbackFrame !== null) {
+        window.cancelAnimationFrame(playbackFrame);
+      }
+      playbackFrame = window.requestAnimationFrame(updateActiveVideo);
+    }, 150);
+    return;
+  }
+
   if (playbackFrame !== null) return;
   playbackFrame = window.requestAnimationFrame(updateActiveVideo);
 }
