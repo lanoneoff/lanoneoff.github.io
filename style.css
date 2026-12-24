@@ -688,11 +688,12 @@ input:focus-visible {
     display: none;
   }
 
-  /* Нативная инерционная прокрутка с мягким, ненавязчивым snap. */
+  /* Вертикальный переход между роликами управляется одним свайпом из JS.
+     Отключаем нативный snap, чтобы он не спорил с направлением пальца. */
   html {
-    scroll-snap-type: y proximity;
+    scroll-snap-type: none;
     scroll-padding-top: 0;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -703,7 +704,7 @@ input:focus-visible {
 
   .hero {
     padding: 36px 20px 28px;
-    scroll-snap-align: start;
+    scroll-snap-align: none;
     scroll-snap-stop: normal;
   }
 
@@ -752,6 +753,10 @@ input:focus-visible {
     align-items: stretch;
     gap: 0;
     width: 100%;
+    /* Отключает нативный вертикальный скролл внутри роликов:
+       свайпы обрабатываются единым контроллером, без прилипания к старому кадру. */
+    touch-action: pan-x pinch-zoom;
+    overscroll-behavior: contain;
   }
 
   /* Стабильная высота svh не меняется при появлении/скрытии панели браузера. */
@@ -767,10 +772,10 @@ input:focus-visible {
     border: 0;
     border-radius: 0;
     background: transparent;
-    scroll-snap-align: center;
+    scroll-snap-align: none;
     scroll-snap-stop: normal;
     scroll-margin: 0;
-    touch-action: pan-y;
+    touch-action: pan-x pinch-zoom;
   }
 
   .work-card {

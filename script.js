@@ -436,7 +436,7 @@ function updateActiveVideo() {
 
 function requestPlaybackUpdate() {
   if (mobileMode.matches) {
-    // Wait for native momentum scrolling to settle before switching videos.
+    // Переключаем воспроизведение только после завершения перехода между карточками.
     if (playbackSettleTimer !== null) {
       window.clearTimeout(playbackSettleTimer);
     }
@@ -446,12 +446,145 @@ function requestPlaybackUpdate() {
         window.cancelAnimationFrame(playbackFrame);
       }
       playbackFrame = window.requestAnimationFrame(updateActiveVideo);
-    }, 150);
+    }, 160);
     return;
   }
 
   if (playbackFrame !== null) return;
   playbackFrame = window.requestAnimationFrame(updateActiveVideo);
+}
+
+// MOBILE REEL SWIPES
+// Each vertical gesture advances exactly one card, including a short/light swipe.
+// Native scroll-snap is disabled on mobile so an upward swipe cannot snap back.
+const mobileWorkGrid = document.querySelector(".work-grid");
+const mobileWorkSlots = Array.from(document.querySelectorAll(".work-slot"));
+let swipeStartX = 0;
+let swipeStartY = 0;
+let swipeStartTime = 0;
+let swipeTracking = false;
+let pendingSlideIndex = null;
+let slideScrollFrame = null;
+
+function getClosestWorkIndex() {
+  const centerY = window.innerHeight / 2;
+  let closestIndex = 0;
+  let closestDistance = Infinity;
+
+  mobileWorkSlots.forEach((slot, index) => {
+    const rect = slot.getBoundingClientRect();
+    const distance = Math.abs((rect.top + rect.bottom) / 2 - centerY);
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      closestIndex = index;
+    }
+  });
+
+  return closestIndex;
+}
+
+function animateToWorkIndex(index) {
+  const slot = mobileWorkSlots[index];
+  if (!slot) return;
+
+  if (slideScrollFrame !== null) {
+    window.cancelAnimationFrame(slideScrollFrame);
+    slideScrollFrame = null;
+  }
+
+  const rect = slot.getBoundingClientRect();
+  const targetY = Math.max(
+    0,
+    Math.min(
+      document.documentElement.scrollHeight - window.innerHeight,
+      window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2
+    )
+  );
+  const startY = window.scrollY;
+  const distance = targetY - startY;
+  const startedAt = performance.now();
+  const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 480;
+
+  pendingSlideIndex = index;
+
+  function step(now) {
+    const progress = Math.min(1, (now - startedAt) / duration);
+    // Smooth ease-in-out, without CSS transforms or card scaling.
+    const eased = progress < 0.5
+      ? 4 * progress * progress * progress
+      : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+
+    window.scrollTo(0, startY + distance * eased);
+
+    if (progress < 1) {
+      slideScrollFrame = window.requestAnimationFrame(step);
+    } else {
+      slideScrollFrame = null;
+      pendingSlideIndex = null;
+      requestPlaybackUpdate();
+    }
+  }
+
+  slideScrollFrame = window.requestAnimationFrame(step);
+}
+
+if (mobileWorkGrid) {
+  mobileWorkGrid.addEventListener("touchstart", (event) => {
+    if (!mobileMode.matches || event.touches.length !== 1) return;
+    if (event.target.closest(".video-volume")) return;
+
+    const touch = event.touches[0];
+    swipeStartX = touch.clientX;
+    swipeStartY = touch.clientY;
+    swipeStartTime = performance.now();
+    swipeTracking = true;
+
+    // Let an in-progress transition finish unless this touch becomes a real swipe.
+    // A tap must never freeze the page halfway between two cards.
+  }, { passive: true });
+
+  mobileWorkGrid.addEventListener("touchmove", (event) => {
+    if (!swipeTracking || !mobileMode.matches || event.touches.length !== 1) return;
+
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - swipeStartX;
+    const deltaY = touch.clientY - swipeStartY;
+
+    if (Math.abs(deltaY) > 5 && Math.abs(deltaY) > Math.abs(deltaX)) {
+      if (event.cancelable) event.preventDefault();
+    }
+  }, { passive: false });
+
+  mobileWorkGrid.addEventListener("touchend", (event) => {
+    if (!swipeTracking || !mobileMode.matches) return;
+    swipeTracking = false;
+
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+
+    const deltaX = touch.clientX - swipeStartX;
+    const deltaY = touch.clientY - swipeStartY;
+    const elapsed = Math.max(1, performance.now() - swipeStartTime);
+    const distance = Math.abs(deltaY);
+    const velocity = distance / elapsed;
+
+    // A very short swipe is enough to advance; ordinary taps remain taps.
+    if (Math.abs(deltaY) <= Math.abs(deltaX) || (distance < 8 && velocity < 0.10)) return;
+
+    const currentIndex = pendingSlideIndex !== null
+      ? pendingSlideIndex
+      : getClosestWorkIndex();
+    const direction = deltaY < 0 ? 1 : -1;
+    const nextIndex = Math.max(0, Math.min(mobileWorkSlots.length - 1, currentIndex + direction));
+
+    if (nextIndex !== currentIndex) {
+      animateToWorkIndex(nextIndex);
+    }
+  }, { passive: true });
+
+  mobileWorkGrid.addEventListener("touchcancel", () => {
+    swipeTracking = false;
+  }, { passive: true });
 }
 
 window.addEventListener("scroll", requestPlaybackUpdate, { passive: true });
