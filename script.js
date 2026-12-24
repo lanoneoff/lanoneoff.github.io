@@ -401,13 +401,13 @@ function setupVideoObserver() {
 
       if (!best) return;
 
-      if (best.intersectionRatio >= 0.65) {
+      if (best.intersectionRatio >= 0.5) {
         activateVideo(best.target);
       }
     },
     {
       root: mobileMode.matches ? workGrid : null,
-      threshold: [0, 0.25, 0.5, 0.65, 0.8, 1]
+      threshold: [0, 0.15, 0.3, 0.5, 0.7, 0.9, 1]
     }
   );
 
@@ -430,7 +430,7 @@ if ("IntersectionObserver" in window) {
         const video = entry.target;
 
         if (
-          entry.intersectionRatio < 0.25 &&
+          entry.intersectionRatio < 0.15 &&
           !video.paused
         ) {
           video.pause();
@@ -439,7 +439,7 @@ if ("IntersectionObserver" in window) {
     },
     {
       root: mobileMode.matches ? workGrid : null,
-      threshold: [0, 0.25]
+      threshold: [0, 0.15]
     }
   );
 
