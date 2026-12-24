@@ -168,7 +168,7 @@ cards.forEach((card, index) => {
   const muteButton = card.querySelector(".video-mute");
   const volumeSlider = card.querySelector(".video-volume");
 
-  if (!video || !toggleButton || !muteButton || !volumeSlider) return;
+  if (!video || !muteButton || !volumeSlider) return;
 
   const videoNumber = index + 1;
 
@@ -190,10 +190,12 @@ cards.forEach((card, index) => {
 
   function updatePlaybackUI() {
     const isPaused = video.paused;
-    toggleButton.setAttribute(
-      "aria-label",
-      `${isPaused ? "Play" : "Pause"} video ${videoNumber}`
-    );
+    if (toggleButton) {
+      toggleButton.setAttribute(
+        "aria-label",
+        `${isPaused ? "Play" : "Pause"} video ${videoNumber}`
+      );
+    }
     card.classList.toggle("is-playing", !isPaused);
   }
 
@@ -238,7 +240,10 @@ cards.forEach((card, index) => {
     }
   }
 
-  toggleButton.addEventListener("click", togglePlay);
+  if (toggleButton) {
+    toggleButton.addEventListener("click", togglePlay);
+  }
+  video.addEventListener("click", togglePlay);
 
   video.addEventListener("waiting", () => card.classList.add("is-loading"));
   video.addEventListener("canplay", () => card.classList.remove("is-loading"));
