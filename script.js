@@ -175,15 +175,6 @@ document.querySelectorAll(".work-card").forEach((card, index) => {
 
   const videoNumber = index + 1;
 
-  let stateBadge = card.querySelector(".video-state");
-  if (!stateBadge && frame) {
-    stateBadge = document.createElement("span");
-    stateBadge.className = "video-state";
-    stateBadge.setAttribute("aria-hidden", "true");
-    stateBadge.textContent = "▶";
-    frame.appendChild(stateBadge);
-  }
-
   let progressBar = card.querySelector(".video-progress");
   let progressFill = card.querySelector(".video-progress-fill");
   if (!progressBar && frame) {
@@ -207,9 +198,6 @@ document.querySelectorAll(".work-card").forEach((card, index) => {
       `${isPaused ? "Play" : "Pause"} video ${videoNumber}`
     );
     card.classList.toggle("is-playing", !isPaused);
-    if (stateBadge) {
-      stateBadge.textContent = isPaused ? "▶" : "❚❚";
-    }
   }
 
   function updateProgressUI() {

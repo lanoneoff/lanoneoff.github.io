@@ -747,7 +747,7 @@ input:focus-visible {
 
 @media (max-width: 720px) {
   html {
-    scroll-snap-type: y proximity;
+    scroll-snap-type: y mandatory;
   }
 
   .bg-grid-lit,
@@ -803,7 +803,7 @@ input:focus-visible {
     width: 100%;
     max-width: min(352px, calc((100svh - 80px) * 9 / 16));
     scroll-snap-align: center;
-    scroll-snap-stop: normal;
+    scroll-snap-stop: always;
   }
 
   .mobile-back-top {
@@ -856,3 +856,4 @@ input:focus-visible {
     transform: none;
   }
 }
+```[cite: 3]
