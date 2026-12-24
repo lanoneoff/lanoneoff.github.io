@@ -1,9 +1,7 @@
 
 "use strict";
 
-/* =================================
-   EMAIL COPY
-================================= */
+// EMAIL COPY
 
 const emailBtn = document.getElementById("copyEmailBtn");
 
@@ -11,33 +9,67 @@ if (emailBtn) {
   const label = emailBtn.querySelector(".btn-label");
   let feedbackTimeout;
 
-  emailBtn.addEventListener("click", async () => {
-    const email = emailBtn.dataset.email;
+  function showFeedback(message, copied = false) {
+    clearTimeout(feedbackTimeout);
+
+    if (label) label.textContent = message;
+
+    emailBtn.classList.toggle("copied", copied);
+
+    feedbackTimeout = setTimeout(() => {
+      if (label) label.textContent = "Email";
+      emailBtn.classList.remove("copied");
+    }, 2000);
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    let success = false;
 
     try {
-      await navigator.clipboard.writeText(email);
-
-      label.textContent = "Copied!";
-      emailBtn.classList.add("copied");
-
-      clearTimeout(feedbackTimeout);
-
-      feedbackTimeout = setTimeout(() => {
-        label.textContent = "Email";
-        emailBtn.classList.remove("copied");
-      }, 2000);
-
+      success = document.execCommand("copy");
     } catch {
+      success = false;
+    }
+
+    textarea.remove();
+    return success;
+  }
+
+  emailBtn.addEventListener("click", async () => {
+    const email = emailBtn.dataset.email;
+    let copied = false;
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(email);
+        copied = true;
+      } catch {
+        copied = fallbackCopy(email);
+      }
+    } else {
+      copied = fallbackCopy(email);
+    }
+
+    if (copied) {
+      showFeedback("Copied!", true);
+    } else {
       window.location.href = `mailto:${email}`;
-      label.textContent = "Opening email";
+      showFeedback("Opening email");
     }
   });
 }
 
 
-/* =================================
-   SCROLL LINKS
-================================= */
+// ORIGINAL SCROLL BUTTONS
 
 document.addEventListener("click", (event) => {
   const link = event.target.closest("[data-scroll]");
@@ -48,26 +80,34 @@ document.addEventListener("click", (event) => {
 
   if (!selector || !selector.startsWith("#")) return;
 
-  const target = document.querySelector(selector);
-
-  if (!target) return;
-
-  event.preventDefault();
+  const isMobile = window.matchMedia(
+    "(max-width: 720px)"
+  ).matches;
 
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
+  const target =
+    selector === "#works" && isMobile
+      ? document.querySelector(".work-slot .frame") ||
+        document.querySelector(selector)
+      : document.querySelector(selector);
+
+  if (!target) return;
+
+  event.preventDefault();
+
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
-    block: "start"
+    block: selector === "#works" && isMobile
+      ? "start"
+      : "start"
   });
 });
 
 
-/* =================================
-   CURSOR LIGHT EFFECT
-================================= */
+// ORIGINAL CURSOR LIGHT
 
 const cursorGlow = document.getElementById("cursorGlow");
 const gridLit = document.getElementById("gridLit");
@@ -81,52 +121,31 @@ if (canHover) {
   let lastX = "-500px";
   let lastY = "-500px";
 
+  function flushPointer() {
+    rafId = null;
+
+    [cursorGlow, gridLit].forEach((element) => {
+      if (!element) return;
+
+      element.style.setProperty("--mx", lastX);
+      element.style.setProperty("--my", lastY);
+    });
+  }
+
   window.addEventListener("pointermove", (event) => {
     lastX = `${event.clientX}px`;
     lastY = `${event.clientY}px`;
 
-    if (rafId !== null) return;
-
-    rafId = requestAnimationFrame(() => {
-      rafId = null;
-
-      [cursorGlow, gridLit].forEach((element) => {
-        if (!element) return;
-
-        element.style.setProperty("--mx", lastX);
-        element.style.setProperty("--my", lastY);
-      });
-    });
+    if (rafId === null) {
+      rafId = requestAnimationFrame(flushPointer);
+    }
   }, { passive: true });
 }
 
 
-/* =================================
-   VIDEO ELEMENTS
-================================= */
+// SOUND SVG
 
-const workGrid = document.getElementById("workGrid");
-
-const cards = Array.from(
-  document.querySelectorAll(".work-card")
-);
-
-const videos = Array.from(
-  document.querySelectorAll(".work-video")
-);
-
-const mobileMode = window.matchMedia(
-  "(max-width: 720px)"
-);
-
-let activeVideo = null;
-
-
-/* =================================
-   SOUND ICONS
-================================= */
-
-function createSoundIcon(muted) {
+function createSoundSvg(muted) {
   const ns = "http://www.w3.org/2000/svg";
 
   const svg = document.createElementNS(ns, "svg");
@@ -150,214 +169,220 @@ function createSoundIcon(muted) {
 
   if (muted) {
     const cross = document.createElementNS(ns, "path");
-
     cross.setAttribute("d", "m15 9 5 6m0-6-5 6");
-
     svg.appendChild(cross);
   } else {
-    const wave1 = document.createElementNS(ns, "path");
+    const w1 = document.createElementNS(ns, "path");
+    w1.setAttribute("d", "M15 9a4.5 4.5 0 0 1 0 6");
 
-    wave1.setAttribute("d", "M15 9a4.5 4.5 0 0 1 0 6");
+    const w2 = document.createElementNS(ns, "path");
+    w2.setAttribute("d", "M17.8 6.5a8 8 0 0 1 0 11");
 
-    const wave2 = document.createElementNS(ns, "path");
-
-    wave2.setAttribute("d", "M17.8 6.5a8 8 0 0 1 0 11");
-
-    svg.append(wave1, wave2);
+    svg.append(w1, w2);
   }
 
   return svg;
 }
 
+const soundIconTemplate = createSoundSvg(false);
+const mutedIconTemplate = createSoundSvg(true);
 
-/* =================================
-   VIDEO INITIALIZATION
-================================= */
+
+// VIDEO ELEMENTS
+
+const workGrid = document.querySelector(".work-grid");
+const cards = Array.from(document.querySelectorAll(".work-card"));
+const videos = Array.from(document.querySelectorAll(".work-video"));
+
+const mobileMode = window.matchMedia("(max-width: 720px)");
+
+let activeVideo = null;
+
+
+// VIDEO CONTROLS
 
 cards.forEach((card, index) => {
+  const frame = card.querySelector(".frame");
   const video = card.querySelector(".work-video");
-  const toggle = card.querySelector(".video-toggle");
-  const mute = card.querySelector(".video-mute");
-  const volume = card.querySelector(".video-volume");
-  const progress = card.querySelector(".video-progress-fill");
+  const toggleButton = card.querySelector(".video-toggle");
+  const muteButton = card.querySelector(".video-mute");
+  const volumeSlider = card.querySelector(".video-volume");
 
-  if (!video || !toggle || !mute || !volume) return;
+  if (!video || !toggleButton || !muteButton || !volumeSlider) return;
+
+  const videoNumber = index + 1;
 
   let lastVolume = 0.5;
-
   video.volume = lastVolume;
-  video.muted = true;
 
-  function updatePlayButton() {
-    const paused = video.paused;
+  let lastIconMuted = null;
 
-    toggle.setAttribute(
-      "aria-label",
-      `${paused ? "Play" : "Pause"} video ${index + 1}`
-    );
+  // Progress bar
 
-    card.classList.toggle("is-playing", !paused);
+  let progressBar = card.querySelector(".video-progress");
+  let progressFill = card.querySelector(".video-progress-fill");
+
+  if (!progressBar && frame) {
+    progressBar = document.createElement("div");
+    progressBar.className = "video-progress";
+    progressBar.setAttribute("aria-hidden", "true");
+
+    progressFill = document.createElement("div");
+    progressFill.className = "video-progress-fill";
+
+    progressBar.appendChild(progressFill);
+    frame.appendChild(progressBar);
   }
 
-  function updateSound() {
-    const silent = video.muted || video.volume === 0;
+  function updatePlaybackUI() {
+    const isPaused = video.paused;
 
-    mute.replaceChildren(createSoundIcon(silent));
-
-    mute.setAttribute(
+    toggleButton.setAttribute(
       "aria-label",
-      `${silent ? "Unmute" : "Mute"} video ${index + 1}`
+      `${isPaused ? "Play" : "Pause"} video ${videoNumber}`
     );
 
-    volume.value = silent ? 0 : video.volume;
-
-    volume.style.setProperty(
-      "--volume",
-      `${video.volume * 100}%`
-    );
+    card.classList.toggle("is-playing", !isPaused);
   }
 
-  function updateProgress() {
-    if (!video.duration || !Number.isFinite(video.duration)) {
-      return;
-    }
+  function updateProgressUI() {
+    if (
+      !progressFill ||
+      !video.duration ||
+      Number.isNaN(video.duration)
+    ) return;
 
-    const percent = Math.min(
+    const pct = Math.min(
       100,
-      (video.currentTime / video.duration) * 100
+      Math.max(0, (video.currentTime / video.duration) * 100)
     );
 
-    if (progress) {
-      progress.style.width = `${percent}%`;
-    }
+    progressFill.style.width = `${pct}%`;
   }
 
-  async function playVideo() {
-    try {
-      await video.play();
-    } catch (error) {
-      console.warn("Video playback failed:", error);
+  function updateVolumeUI() {
+    const silent = video.muted || video.volume === 0;
+    const effectiveVolume = silent ? 0 : video.volume;
+
+    if (lastIconMuted !== silent) {
+      muteButton.replaceChildren(
+        (silent ? mutedIconTemplate : soundIconTemplate).cloneNode(true)
+      );
+
+      lastIconMuted = silent;
     }
+
+    muteButton.setAttribute(
+      "aria-label",
+      `${silent ? "Unmute" : "Mute"} video ${videoNumber}`
+    );
+
+    volumeSlider.value = effectiveVolume;
+
+    volumeSlider.style.setProperty(
+      "--volume",
+      `${effectiveVolume * 100}%`
+    );
   }
 
-  function pauseVideo() {
-    if (!video.paused) {
-      video.pause();
-    }
-  }
-
-  /* Play / pause */
-
-  toggle.addEventListener("click", async () => {
+  async function togglePlay() {
     if (video.paused) {
-      videos.forEach((other) => {
-        if (other !== video) {
-          other.pause();
-        }
+      videos.forEach((otherVideo) => {
+        if (otherVideo !== video) otherVideo.pause();
       });
 
       activeVideo = video;
 
-      await playVideo();
+      try {
+        await video.play();
+      } catch (error) {
+        console.warn("Could not play video:", error);
+      }
     } else {
-      pauseVideo();
+      video.pause();
     }
+  }
+
+  toggleButton.addEventListener("click", togglePlay);
+
+  video.addEventListener("waiting", () => {
+    card.classList.add("is-loading");
   });
 
-  /* Mute / unmute */
+  video.addEventListener("canplay", () => {
+    card.classList.remove("is-loading");
+  });
 
-  mute.addEventListener("click", () => {
+  video.addEventListener("playing", () => {
+    card.classList.remove("is-loading");
+    updatePlaybackUI();
+  });
+
+  video.addEventListener("play", () => {
+    videos.forEach((otherVideo) => {
+      if (otherVideo !== video && !otherVideo.paused) {
+        otherVideo.pause();
+      }
+    });
+
+    activeVideo = video;
+    updatePlaybackUI();
+  });
+
+  video.addEventListener("pause", updatePlaybackUI);
+  video.addEventListener("timeupdate", updateProgressUI);
+
+  muteButton.addEventListener("click", () => {
     if (video.muted || video.volume === 0) {
-      video.volume = lastVolume || 0.5;
+      if (video.volume === 0) video.volume = lastVolume;
+
       video.muted = false;
     } else {
       lastVolume = video.volume;
       video.muted = true;
     }
 
-    updateSound();
+    updateVolumeUI();
   });
 
-  /* Desktop volume */
+  volumeSlider.addEventListener("input", () => {
+    const volume = Number(volumeSlider.value);
 
-  volume.addEventListener("input", () => {
-    const value = Number(volume.value);
+    video.volume = volume;
+    video.muted = volume === 0;
 
-    video.volume = value;
-    video.muted = value === 0;
+    if (volume > 0) lastVolume = volume;
 
-    if (value > 0) {
-      lastVolume = value;
-    }
-
-    updateSound();
+    updateVolumeUI();
   });
 
-  /* Video events */
+  video.addEventListener("volumechange", updateVolumeUI);
 
-  video.addEventListener("play", () => {
-    videos.forEach((other) => {
-      if (other !== video) {
-        other.pause();
-      }
-    });
-
-    activeVideo = video;
-
-    updatePlayButton();
-  });
-
-  video.addEventListener("pause", updatePlayButton);
-
-  video.addEventListener("volumechange", updateSound);
-
-  video.addEventListener("timeupdate", updateProgress);
-
-  video.addEventListener("ended", updatePlayButton);
-
-  updatePlayButton();
-  updateSound();
+  updatePlaybackUI();
+  updateVolumeUI();
 });
 
 
-/* =================================
-   REELS AUTO PLAY
-================================= */
+// MOBILE REELS AUTOPLAY
 
-function pauseAllExcept(currentVideo) {
-  videos.forEach((video) => {
-    if (video !== currentVideo && !video.paused) {
-      video.pause();
-    }
-  });
-}
-
-async function activateVideo(video) {
-  if (document.hidden) return;
+function activateVideo(video) {
+  if (!video || document.hidden) return;
 
   if (activeVideo === video && !video.paused) return;
 
-  pauseAllExcept(video);
+  videos.forEach((other) => {
+    if (other !== video) other.pause();
+  });
 
   activeVideo = video;
 
-  // Autoplay is muted to comply with
-  // mobile browser autoplay policies.
-  video.muted = true;
-
-  try {
-    await video.play();
-  } catch (error) {
-    // If autoplay is blocked, the play button
-    // remains available to the visitor.
-    console.warn("Autoplay unavailable:", error);
-  }
+  video.play().catch((error) => {
+    console.warn("Autoplay blocked:", error);
+  });
 }
 
 
-/* =================================
-   INTERSECTION OBSERVER
-================================= */
+// INTERSECTION OBSERVER
 
 let videoObserver = null;
 
@@ -366,29 +391,22 @@ function setupVideoObserver() {
     videoObserver.disconnect();
   }
 
-  const isMobile = mobileMode.matches;
-
   videoObserver = new IntersectionObserver(
     (entries) => {
-      const visibleEntries = entries
+      const best = entries
         .filter((entry) => entry.isIntersecting)
         .sort(
-          (a, b) =>
-            b.intersectionRatio - a.intersectionRatio
-        );
+          (a, b) => b.intersectionRatio - a.intersectionRatio
+        )[0];
 
-      const bestEntry = visibleEntries[0];
+      if (!best) return;
 
-      if (!bestEntry) return;
-
-      const video = bestEntry.target;
-
-      if (bestEntry.intersectionRatio >= 0.65) {
-        activateVideo(video);
+      if (best.intersectionRatio >= 0.65) {
+        activateVideo(best.target);
       }
     },
     {
-      root: isMobile ? workGrid : null,
+      root: mobileMode.matches ? workGrid : null,
       threshold: [0, 0.25, 0.5, 0.65, 0.8, 1]
     }
   );
@@ -400,52 +418,64 @@ function setupVideoObserver() {
 
 setupVideoObserver();
 
-
-/* =================================
-   RESPONSIVE MODE CHANGE
-================================= */
-
-mobileMode.addEventListener("change", () => {
-  setupVideoObserver();
-});
+mobileMode.addEventListener("change", setupVideoObserver);
 
 
-/* =================================
-   PAUSE WHEN TAB IS HIDDEN
-================================= */
+// PAUSE WHEN VIDEO LEAVES SCREEN
+
+if ("IntersectionObserver" in window) {
+  const pauseObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target;
+
+        if (
+          entry.intersectionRatio < 0.25 &&
+          !video.paused
+        ) {
+          video.pause();
+        }
+      });
+    },
+    {
+      root: mobileMode.matches ? workGrid : null,
+      threshold: [0, 0.25]
+    }
+  );
+
+  videos.forEach((video) => {
+    pauseObserver.observe(video);
+  });
+}
+
+
+// PAUSE WHEN SWITCHING TABS
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     videos.forEach((video) => video.pause());
-
     activeVideo = null;
   } else {
-    // Observer will detect the visible video again.
     setupVideoObserver();
   }
 });
 
 
-/* =================================
-   PAUSE WHEN LEAVING WORKS SECTION
-================================= */
+// PAUSE WHEN LEAVING WORKS
 
 const worksSection = document.getElementById("works");
 
-if (worksSection && "IntersectionObserver" in window) {
+if (worksSection) {
   const sectionObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) {
           videos.forEach((video) => video.pause());
-
           activeVideo = null;
         }
       });
     },
-    {
-      threshold: 0.05
-    }
+    { threshold: 0.05 }
   );
 
   sectionObserver.observe(worksSection);
