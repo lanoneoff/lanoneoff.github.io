@@ -79,7 +79,7 @@ document.addEventListener("click", (event) => {
 
   const target =
     selector === "#works" && isMobile
-      ? document.querySelector(".work-card")
+      ? document.querySelector(".works")
       : document.querySelector(selector);
 
   if (!target) return;
@@ -88,7 +88,7 @@ document.addEventListener("click", (event) => {
 
   target.scrollIntoView({
     behavior: reduceMotion ? "instant" : "smooth",
-    block: selector === "#works" && isMobile ? "center" : "start"
+    block: "start"
   });
 });
 
@@ -285,7 +285,11 @@ document.querySelectorAll(".work-card").forEach((card, index) => {
   updateVolumeUI();
 });
 
-// Пауза при уходе из кадра
+// Пауза при уходе из кадра (на мобилке учитываем скролл внутри .work-grid)
+const workGrid = document.querySelector(".work-grid");
+const isMobileGrid = window.matchMedia("(max-width: 720px)").matches;
+const observerRoot = isMobileGrid && workGrid ? workGrid : null;
+
 if ("IntersectionObserver" in window) {
   const pauseObserver = new IntersectionObserver(
     (entries) => {
@@ -296,7 +300,7 @@ if ("IntersectionObserver" in window) {
         }
       });
     },
-    { threshold: [0, 0.25] }
+    { root: observerRoot, threshold: [0, 0.25] }
   );
 
   videos.forEach((video) => pauseObserver.observe(video));
@@ -310,3 +314,4 @@ document.addEventListener("visibilitychange", () => {
     });
   }
 });
+```[cite: 2]
