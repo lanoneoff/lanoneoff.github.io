@@ -1,4 +1,3 @@
-
 "use strict";
 
 // EMAIL COPY
@@ -363,9 +362,10 @@ cards.forEach((card, index) => {
 });
 
 
-// MOBILE REELS AUTOPLAY
-// Pick the video closest to the viewport center. The page itself scrolls;
-// there is no nested scroll root, which keeps upward and downward swipes consistent.
+// VIDEO ACTIVITY
+// Desktop: the video closest to the viewport center plays automatically.
+// Mobile: no autoplay — the user starts playback with a tap (portfolio UX).
+// In both cases, the active video pauses when it scrolls out of view.
 
 function activateVideo(video) {
   if (!video || document.hidden) return;
@@ -384,7 +384,6 @@ function activateVideo(video) {
 }
 
 let playbackFrame = null;
-let playbackSettleTimer = null;
 
 function updateActiveVideo() {
   playbackFrame = null;
@@ -416,11 +415,13 @@ function updateActiveVideo() {
     }
   });
 
-  if (bestVideo) {
+  // Autoplay только на десктопе. На мобилке пользователь тапает сам.
+  if (bestVideo && !mobile) {
     activateVideo(bestVideo);
     return;
   }
 
+  // Активное видео ставим на паузу, когда оно ушло из зоны видимости.
   if (activeVideo) {
     const rect = activeVideo.getBoundingClientRect();
     const visibleTop = Math.max(0, rect.top);
@@ -435,35 +436,26 @@ function updateActiveVideo() {
 }
 
 function requestPlaybackUpdate() {
-  if (mobileMode.matches) {
-    // Переключаем воспроизведение только после завершения перехода между карточками.
-    if (playbackSettleTimer !== null) {
-      window.clearTimeout(playbackSettleTimer);
-    }
-    playbackSettleTimer = window.setTimeout(() => {
-      playbackSettleTimer = null;
-      if (playbackFrame !== null) {
-        window.cancelAnimationFrame(playbackFrame);
-      }
-      playbackFrame = window.requestAnimationFrame(updateActiveVideo);
-    }, 160);
-    return;
-  }
-
   if (playbackFrame !== null) return;
   playbackFrame = window.requestAnimationFrame(updateActiveVideo);
 }
 
 // MOBILE REEL SWIPES
-// Each vertical gesture advances exactly one card, including a short/light swipe.
-// Native scroll-snap is disabled on mobile so an upward swipe cannot snap back.
+// Карточка следует за пальцем во время жеста, затем доводится короткой
+// ease-out анимацией. Свайп вниз на первой карточке уводит к hero,
+// свайп вверх на последней — к низу страницы.
 const mobileWorkGrid = document.querySelector(".work-grid");
 const mobileWorkSlots = Array.from(document.querySelectorAll(".work-slot"));
+const mobileWorksSection = document.getElementById("works");
+
 let swipeStartX = 0;
 let swipeStartY = 0;
+let swipeStartScrollY = 0;
+let swipeStartIndex = 0;
 let swipeStartTime = 0;
 let swipeTracking = false;
-let pendingSlideIndex = null;
+let swipeMoved = false;
+let currentDragOffset = 0;
 let slideScrollFrame = null;
 
 function getClosestWorkIndex() {
@@ -483,36 +475,27 @@ function getClosestWorkIndex() {
   return closestIndex;
 }
 
-function animateToWorkIndex(index) {
-  const slot = mobileWorkSlots[index];
-  if (!slot) return;
+function resetGridTransform() {
+  if (mobileWorkGrid) mobileWorkGrid.style.transform = "";
+}
 
+function animateScrollTo(targetY) {
   if (slideScrollFrame !== null) {
     window.cancelAnimationFrame(slideScrollFrame);
     slideScrollFrame = null;
   }
 
-  const rect = slot.getBoundingClientRect();
-  const targetY = Math.max(
-    0,
-    Math.min(
-      document.documentElement.scrollHeight - window.innerHeight,
-      window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2
-    )
-  );
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  targetY = Math.max(0, Math.min(maxScroll, targetY));
+
   const startY = window.scrollY;
   const distance = targetY - startY;
   const startedAt = performance.now();
-  const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 480;
-
-  pendingSlideIndex = index;
+  const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 280;
 
   function step(now) {
     const progress = Math.min(1, (now - startedAt) / duration);
-    // Smooth ease-in-out, without CSS transforms or card scaling.
-    const eased = progress < 0.5
-      ? 4 * progress * progress * progress
-      : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+    const eased = 1 - Math.pow(1 - progress, 3);
 
     window.scrollTo(0, startY + distance * eased);
 
@@ -520,7 +503,6 @@ function animateToWorkIndex(index) {
       slideScrollFrame = window.requestAnimationFrame(step);
     } else {
       slideScrollFrame = null;
-      pendingSlideIndex = null;
       requestPlaybackUpdate();
     }
   }
@@ -528,19 +510,36 @@ function animateToWorkIndex(index) {
   slideScrollFrame = window.requestAnimationFrame(step);
 }
 
+function animateToWorkIndex(index) {
+  const slot = mobileWorkSlots[index];
+  if (!slot) return;
+
+  const rect = slot.getBoundingClientRect();
+  const targetY = window.scrollY + rect.top + rect.height / 2 - window.innerHeight / 2;
+  animateScrollTo(targetY);
+}
+
 if (mobileWorkGrid) {
   mobileWorkGrid.addEventListener("touchstart", (event) => {
     if (!mobileMode.matches || event.touches.length !== 1) return;
     if (event.target.closest(".video-volume")) return;
 
+    // Прерываем текущую анимацию — новый жест перехватывает управление.
+    if (slideScrollFrame !== null) {
+      window.cancelAnimationFrame(slideScrollFrame);
+      slideScrollFrame = null;
+    }
+    resetGridTransform();
+
     const touch = event.touches[0];
     swipeStartX = touch.clientX;
     swipeStartY = touch.clientY;
+    swipeStartScrollY = window.scrollY;
+    swipeStartIndex = getClosestWorkIndex();
     swipeStartTime = performance.now();
     swipeTracking = true;
-
-    // Let an in-progress transition finish unless this touch becomes a real swipe.
-    // A tap must never freeze the page halfway between two cards.
+    swipeMoved = false;
+    currentDragOffset = 0;
   }, { passive: true });
 
   mobileWorkGrid.addEventListener("touchmove", (event) => {
@@ -550,8 +549,15 @@ if (mobileWorkGrid) {
     const deltaX = touch.clientX - swipeStartX;
     const deltaY = touch.clientY - swipeStartY;
 
-    if (Math.abs(deltaY) > 5 && Math.abs(deltaY) > Math.abs(deltaX)) {
+    // Порог 10px (было 5): мелкий джиттер при тапе не должен глушить клик.
+    if (Math.abs(deltaY) > 10 && Math.abs(deltaY) > Math.abs(deltaX)) {
       if (event.cancelable) event.preventDefault();
+      swipeMoved = true;
+
+      const maxDrag = window.innerHeight * 0.65;
+      const clamped = Math.max(-maxDrag, Math.min(maxDrag, deltaY));
+      currentDragOffset = clamped;
+      mobileWorkGrid.style.transform = `translateY(${clamped}px)`;
     }
   }, { passive: false });
 
@@ -560,30 +566,69 @@ if (mobileWorkGrid) {
     swipeTracking = false;
 
     const touch = event.changedTouches[0];
-    if (!touch) return;
-
-    const deltaX = touch.clientX - swipeStartX;
-    const deltaY = touch.clientY - swipeStartY;
+    const deltaX = touch ? touch.clientX - swipeStartX : 0;
+    const deltaY = touch ? touch.clientY - swipeStartY : 0;
     const elapsed = Math.max(1, performance.now() - swipeStartTime);
     const distance = Math.abs(deltaY);
     const velocity = distance / elapsed;
+    const dragOffset = currentDragOffset;
 
-    // A very short swipe is enough to advance; ordinary taps remain taps.
-    if (Math.abs(deltaY) <= Math.abs(deltaX) || (distance < 8 && velocity < 0.10)) return;
+    // Сбрасываем transform и «фиксируем» его в скролл — анимация стартует
+    // с той точки, где палец отпустили, без визуального скачка.
+    resetGridTransform();
+    currentDragOffset = 0;
 
-    const currentIndex = pendingSlideIndex !== null
-      ? pendingSlideIndex
-      : getClosestWorkIndex();
     const direction = deltaY < 0 ? 1 : -1;
-    const nextIndex = Math.max(0, Math.min(mobileWorkSlots.length - 1, currentIndex + direction));
+    const isAtStart = swipeStartIndex === 0;
+    const isAtEnd = swipeStartIndex === mobileWorkSlots.length - 1;
+    const isBoundaryExit =
+      (direction < 0 && isAtStart) || (direction > 0 && isAtEnd);
 
-    if (nextIndex !== currentIndex) {
-      animateToWorkIndex(nextIndex);
+    // На границах порог ниже (24px), чтобы даже медленный драг выводил
+    // из секции works. Для обычных карточек — 40px или чёткий flick.
+    const effectiveDistance = isBoundaryExit ? 24 : 40;
+
+    const isSwipe =
+      swipeMoved &&
+      Math.abs(deltaY) > Math.abs(deltaX) &&
+      (distance >= effectiveDistance || velocity >= 0.30);
+
+    if (!isSwipe) {
+      if (dragOffset !== 0) animateToWorkIndex(swipeStartIndex);
+      return;
     }
+
+    if (dragOffset !== 0) {
+      window.scrollTo(0, swipeStartScrollY - dragOffset);
+    }
+
+    // Свайп вниз на первой карточке — выход к hero.
+    if (direction < 0 && isAtStart) {
+      const worksTop = mobileWorksSection
+        ? mobileWorksSection.getBoundingClientRect().top + window.scrollY
+        : 0;
+      animateScrollTo(Math.max(0, worksTop - window.innerHeight));
+      return;
+    }
+
+    // Свайп вверх на последней карточке — скролл к низу страницы.
+    if (direction > 0 && isAtEnd) {
+      animateScrollTo(document.documentElement.scrollHeight - window.innerHeight);
+      return;
+    }
+
+    const targetIndex = Math.max(
+      0,
+      Math.min(mobileWorkSlots.length - 1, swipeStartIndex + direction)
+    );
+    animateToWorkIndex(targetIndex);
   }, { passive: true });
 
   mobileWorkGrid.addEventListener("touchcancel", () => {
     swipeTracking = false;
+    swipeMoved = false;
+    currentDragOffset = 0;
+    resetGridTransform();
   }, { passive: true });
 }
 
