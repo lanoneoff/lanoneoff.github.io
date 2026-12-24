@@ -688,10 +688,11 @@ input:focus-visible {
     display: none;
   }
 
+  /* Оставляем нативную прокрутку: браузер сам завершает свайп в точке snap. */
   html {
     scroll-snap-type: y mandatory;
     scroll-padding-top: 0;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
   }
 
   body {
@@ -701,7 +702,7 @@ input:focus-visible {
   .hero {
     padding: 36px 20px 28px;
     scroll-snap-align: start;
-    scroll-snap-stop: always;
+    scroll-snap-stop: normal;
   }
 
   .hero-cta {
@@ -717,12 +718,12 @@ input:focus-visible {
     position: relative;
     width: 100%;
     min-height: 0;
-    padding: 0 12px 18px;
+    padding: 0 8px 18px;
     justify-content: flex-start;
     overflow: visible;
   }
 
-  /* Заголовок остаётся на первом экране вместе с первым видео. */
+  /* WORKS остаётся сверху первого ролика, не перекрывая само видео. */
   .works-header {
     position: absolute;
     z-index: 3;
@@ -751,7 +752,7 @@ input:focus-visible {
     width: 100%;
   }
 
-  /* Один слот = один экран. Нативный scroll-snap сохраняет направление свайпа. */
+  /* Каждый слот точно равен видимой высоте телефона. */
   .work-slot {
     display: flex;
     align-items: center;
@@ -760,9 +761,11 @@ input:focus-visible {
     max-width: none;
     height: 100vh;
     height: 100svh;
+    height: 100dvh;
     min-height: 100vh;
     min-height: 100svh;
-    padding: 20px 0 12px;
+    min-height: 100dvh;
+    padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -772,16 +775,19 @@ input:focus-visible {
   }
 
   .work-card {
-    width: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
     max-width: none;
     margin: 0 auto;
   }
 
-  /* Немного увеличенный формат 9:16, с ограничением по высоте экрана. */
+  /* Почти вся ширина экрана, но с запасом по высоте под заголовок WORKS. */
   .frame {
     position: relative;
-    width: min(90vw, 340px);
-    width: min(90vw, 380px, 42.75svh);
+    flex: 0 0 auto;
+    width: min(94vw, 430px, 48dvh);
     height: auto;
     aspect-ratio: 9 / 16;
     max-height: none;
