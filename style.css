@@ -683,127 +683,44 @@ input:focus-visible {
 /* МОБИЛЬНАЯ ВЕРСИЯ */
 
 @media (max-width:720px) {
+  .bg-grid-lit, .cursor-glow { display:none; }
+  .hero { padding:36px 20px 28px; }
+  .hero-cta { margin-top:24px; gap:24px; }
+  .scroll-btn { margin-top:36px; }
 
-  .bg-grid-lit,
-  .cursor-glow {
-    display: none;
-  }
-
-  .hero {
-    padding: 36px 20px 28px;
-  }
-
-  .hero-cta {
-    margin-top: 24px;
-    gap: 24px;
-  }
-
-  .scroll-btn {
-    margin-top: 36px;
-  }
-
+  /* Обычная прокрутка страницы со snap — без вложенного контейнера */
+  html { scroll-snap-type:y proximity; scroll-padding-top:12px; }
   .works {
-    padding: 32px 16px 44px;
-    justify-content: flex-start;
-    min-height: auto;
+    width:100%; max-width:none; min-height:0; padding:28px 12px 30px;
+    display:flex; flex-direction:column; justify-content:flex-start;
+    align-items:center; background:transparent;
   }
-
-  .works-header {
-    margin: 0 0 24px;
-  }
-
-  /* МОБИЛЬНАЯ ЛЕНТА В СТИЛЕ REELS */
-
+  .works-header { margin:0 0 12px; }
   .work-grid {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    width: 100%;
-    height: min(70svh, 620px);
-    min-height: 390px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    padding: 8px 0;
-    scroll-snap-type: y mandatory;
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
-    scrollbar-width: none;
-    touch-action: pan-y;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    gap:0; width:100%; height:auto; min-height:0; padding:0;
+    overflow:visible; background:transparent;
   }
-
-  .work-grid::-webkit-scrollbar {
-    display: none;
-  }
-
   .work-slot {
-    flex: 0 0 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    max-width: none;
-    min-height: 100%;
-    padding: 10px 0;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    scroll-snap-align: center;
-    scroll-snap-stop: always;
+    flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+    width:100%; max-width:none; min-height:76svh; padding:14px 0; margin:0;
+    border:0; border-radius:0; background:transparent !important; box-shadow:none;
+    scroll-snap-align:center; scroll-snap-stop:normal; scroll-margin:12px 0;
   }
-
-  .work-card {
-    width: auto;
-    max-width: 100%;
-    margin: 0 auto;
-  }
-
-  /* КАРТОЧКА МЕНЬШЕ ЭКРАНА, С СОХРАНЕНИЕМ 9:16 */
-
+  .work-card { display:flex; justify-content:center; width:100%; max-width:none; margin:0 auto; }
   .frame {
-    position: relative;
-    width: auto;
-    height: min(60svh, 520px);
-    max-height: 520px;
-    max-width: calc(100vw - 48px);
-    aspect-ratio: 9 / 16;
-    overflow: hidden;
-    border: 1px solid rgba(255,255,255,.12);
-    border-radius: 16px;
-    background: #101217;
+    position:relative; width:min(66vw, 290px); height:auto;
+    max-width:calc(100vw - 48px); max-height:calc(76svh - 28px);
+    aspect-ratio:9 / 16; margin:0 auto; overflow:hidden;
+    border:1px solid rgba(255,255,255,.12); border-radius:16px;
+    background:transparent; box-shadow:0 14px 36px rgba(0,0,0,.28);
   }
-
-  .work-video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  /* ЗВУК */
-
-  .video-controls {
-    width: auto;
-    padding: 3px;
-  }
-
-  .video-volume {
-    display: none;
-  }
-
-  .video-mute {
-    width: 40px;
-    height: 40px;
-  }
-
-  .works-bottom {
-    margin-top: 32px;
-  }
-
-  .mobile-back-top,
-  .work-dots {
-    display: none;
-  }
+  .work-video { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
+  .video-controls { width:auto; padding:3px; }
+  .video-volume { display:none; }
+  .video-mute { width:40px; height:40px; }
+  .works-bottom { margin-top:12px; }
+  .mobile-back-top, .work-dots { display:none; }
 }
 
 /* УМЕНЬШЕНИЕ ДВИЖЕНИЯ */

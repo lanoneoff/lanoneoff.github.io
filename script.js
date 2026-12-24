@@ -363,91 +363,37 @@ cards.forEach((card, index) => {
 });
 
 
-// MOBILE REELS AUTOPLAY
-
+// MOBILE REELS AUTOPLAY — observe against the page viewport.
 function activateVideo(video) {
   if (!video || document.hidden) return;
-
   if (activeVideo === video && !video.paused) return;
-
-  videos.forEach((other) => {
-    if (other !== video) other.pause();
-  });
-
+  videos.forEach((other) => { if (other !== video) other.pause(); });
   activeVideo = video;
-
-  video.play().catch((error) => {
-    console.warn("Autoplay blocked:", error);
-  });
+  video.play().catch((error) => console.warn("Autoplay blocked:", error));
 }
-
-
-// INTERSECTION OBSERVER
 
 let videoObserver = null;
-
 function setupVideoObserver() {
-  if (videoObserver) {
-    videoObserver.disconnect();
-  }
-
-  videoObserver = new IntersectionObserver(
-    (entries) => {
-      const best = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort(
-          (a, b) => b.intersectionRatio - a.intersectionRatio
-        )[0];
-
-      if (!best) return;
-
-      if (best.intersectionRatio >= 0.5) {
-        activateVideo(best.target);
-      }
-    },
-    {
-      root: mobileMode.matches ? workGrid : null,
-      threshold: [0, 0.15, 0.3, 0.5, 0.7, 0.9, 1]
-    }
-  );
-
-  videos.forEach((video) => {
-    videoObserver.observe(video);
-  });
+  if (videoObserver) videoObserver.disconnect();
+  videoObserver = new IntersectionObserver((entries) => {
+    const visible = entries.filter((entry) => entry.isIntersecting)
+      .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+    if (visible.length && visible[0].intersectionRatio >= 0.5) activateVideo(visible[0].target);
+  }, { root:null, threshold:[0,0.15,0.3,0.5,0.7,0.9,1] });
+  videos.forEach((video) => videoObserver.observe(video));
 }
-
 setupVideoObserver();
-
 mobileMode.addEventListener("change", setupVideoObserver);
 
-
-// PAUSE WHEN VIDEO LEAVES SCREEN
-
+// Stop videos when their cards leave the viewport.
 if ("IntersectionObserver" in window) {
-  const pauseObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        const video = entry.target;
-
-        if (
-          entry.intersectionRatio < 0.15 &&
-          !video.paused
-        ) {
-          video.pause();
-        }
-      });
-    },
-    {
-      root: mobileMode.matches ? workGrid : null,
-      threshold: [0, 0.15]
-    }
-  );
-
-  videos.forEach((video) => {
-    pauseObserver.observe(video);
-  });
+  const pauseObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.intersectionRatio < 0.15 && !entry.target.paused) entry.target.pause();
+    });
+  }, { root:null, threshold:[0,0.15] });
+  videos.forEach((video) => pauseObserver.observe(video));
 }
-
 
 // PAUSE WHEN SWITCHING TABS
 
