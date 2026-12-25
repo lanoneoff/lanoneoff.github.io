@@ -686,13 +686,13 @@ input:focus-visible {
 
 /* МОБИЛЬНАЯ ВЕРСИЯ: лента в собственном scroll-контейнере */
 @media (max-width:720px) {
-  /* Фиксированная высота экрана: svh не меняется при сворачивании адресной строки */
+  /* Стабильная высота: размер роликов не меняется при скрытии адресной строки */
   :root {
     --app-h: 100vh;
   }
-  @supports (height: 100dvh) {
+  @supports (height: 100svh) {
     :root {
-      --app-h: 100dvh;
+      --app-h: 100svh;
     }
   }
 
@@ -721,8 +721,9 @@ input:focus-visible {
     z-index: 4;
     overflow-x: hidden;
     overflow-y: scroll;
-    scroll-snap-type: y mandatory;
+    scroll-snap-type: none;
     scroll-behavior: auto;
+    touch-action: pan-x;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -735,10 +736,9 @@ input:focus-visible {
   }
 
   .hero {
+    height: var(--app-h);
     min-height: var(--app-h);
     padding: 36px 20px 28px;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
   }
   .hero-cta {
     margin-top: 24px;
@@ -792,8 +792,6 @@ input:focus-visible {
     height: var(--app-h);
     min-height: 0;
     padding: 0;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
   }
 
   .work-card {
@@ -820,6 +818,7 @@ input:focus-visible {
     box-shadow: 0 18px 42px rgba(0,0,0,.42);
     transform: none !important;
     transition: none !important;
+    will-change: auto;
   }
 
   .work-video {
@@ -828,7 +827,9 @@ input:focus-visible {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center center;
     transform: none !important;
+    transition: none !important;
   }
 
   .video-controls {
