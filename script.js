@@ -292,76 +292,46 @@ cards.forEach((card, index) => {
 });
 
 // VIDEO ACTIVITY
-// Desktop: the video closest to the viewport center plays automatically.
-// Mobile: no autoplay, the user starts playback with a tap.
-// The active video pauses when another one is centered or it leaves the view.
-function activateVideo(video) {
-  if (!video || document.hidden) return;
-  if (activeVideo === video && !video.paused) return;
-
-  videos.forEach((other) => {
-    if (other !== video) other.pause();
-  });
-
-  activeVideo = video;
-  video.play().catch((error) => {
-    console.warn("Autoplay blocked:", error);
-  });
-}
-
+// Автозапуска нет ни на десктопе, ни на мобилках: видео стартует только по клику/тапу.
+// Здесь мы только ставим играющее видео на паузу, когда оно ушло с экрана
+// (на мобилках ещё и когда по центру оказалось другое видео).
 let playbackFrame = null;
 
 function updateActiveVideo() {
   playbackFrame = null;
   if (document.hidden || !videos.length) return;
+  if (!activeVideo) return;
 
   const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
   const viewportCenter = viewportHeight / 2;
-  const mobile = mobileMode.matches;
-  const minimumVisibleRatio = mobile ? 0.28 : 0.65;
 
-  let bestVideo = null;
-  let bestDistance = Infinity;
+  const rect = activeVideo.getBoundingClientRect();
+  const visibleTop = Math.max(0, rect.top);
+  const visibleBottom = Math.min(viewportHeight, rect.bottom);
+  const visibleRatio = Math.max(0, visibleBottom - visibleTop) / Math.max(1, rect.height);
 
-  videos.forEach((video) => {
-    const rect = video.getBoundingClientRect();
-    const visibleTop = Math.max(0, rect.top);
-    const visibleBottom = Math.min(viewportHeight, rect.bottom);
-    const visibleHeight = Math.max(0, visibleBottom - visibleTop);
-    const visibleRatio = visibleHeight / Math.max(1, rect.height);
-
-    if (visibleRatio < minimumVisibleRatio) return;
-
-    const videoCenter = (rect.top + rect.bottom) / 2;
-    const distance = Math.abs(videoCenter - viewportCenter);
-
-    if (distance < bestDistance) {
-      bestVideo = video;
-      bestDistance = distance;
-    }
-  });
-
-  // Desktop: автоплей ближайшего к центру видео
-  if (bestVideo && !mobile) {
-    activateVideo(bestVideo);
-    return;
-  }
-
-  // Mobile: по центру уже другое видео (или ни одного), ставим предыдущее на паузу
-  if (mobile && activeVideo && bestVideo !== activeVideo) {
+  // Видео почти полностью ушло с экрана
+  if (visibleRatio < 0.12) {
     activeVideo.pause();
     activeVideo = null;
     return;
   }
 
-  // Страховка: активное видео ушло из зоны видимости
-  if (activeVideo) {
-    const rect = activeVideo.getBoundingClientRect();
-    const visibleTop = Math.max(0, rect.top);
-    const visibleBottom = Math.min(viewportHeight, rect.bottom);
-    const visibleRatio = Math.max(0, visibleBottom - visibleTop) / Math.max(1, rect.height);
+  // Мобилки: по центру оказалось другое видео, значит ставим текущее на паузу
+  if (mobileMode.matches) {
+    let closestVideo = null;
+    let closestDistance = Infinity;
 
-    if (visibleRatio < 0.12) {
+    videos.forEach((video) => {
+      const r = video.getBoundingClientRect();
+      const distance = Math.abs((r.top + r.bottom) / 2 - viewportCenter);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestVideo = video;
+      }
+    });
+
+    if (closestVideo && closestVideo !== activeVideo) {
       activeVideo.pause();
       activeVideo = null;
     }
@@ -374,7 +344,6 @@ function requestPlaybackUpdate() {
 }
 
 // Перелистыванием на мобилках занимается браузер (CSS scroll-snap в контейнере .page).
-// JS только следит за тем, какое видео сейчас по центру.
 // На десктопе скроллится window, на мобилках скроллится .page.
 window.addEventListener("scroll", requestPlaybackUpdate, { passive: true });
 
@@ -387,8 +356,6 @@ window.addEventListener("resize", requestPlaybackUpdate, { passive: true });
 window.addEventListener("orientationchange", () => {
   window.setTimeout(requestPlaybackUpdate, 150);
 }, { passive: true });
-
-requestPlaybackUpdate();
 
 // PAUSE WHEN SWITCHING TABS
 document.addEventListener("visibilitychange", () => {
