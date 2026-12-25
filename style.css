@@ -686,12 +686,13 @@ input:focus-visible {
 
 /* МОБИЛЬНАЯ ВЕРСИЯ: лента в собственном scroll-контейнере */
 @media (max-width:720px) {
+  /* Фиксированная высота экрана: svh не меняется при сворачивании адресной строки */
   :root {
-    --app-h: 100svh;
+    --app-h: 100vh;
   }
-  @supports (height: 100dvh) {
+  @supports (height: 100svh) {
     :root {
-      --app-h: 100dvh;
+      --app-h: 100svh;
     }
   }
 
@@ -713,7 +714,10 @@ input:focus-visible {
   /* скроллится только этот контейнер */
   .page {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--app-h);
     z-index: 4;
     overflow-x: hidden;
     overflow-y: scroll;
