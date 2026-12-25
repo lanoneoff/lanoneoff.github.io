@@ -73,11 +73,11 @@ document.addEventListener("click", (event) => {
   const isMobile = window.matchMedia("(max-width: 720px)").matches;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // На мобилках кнопка WORKS ведёт сразу к первому видео
   const target =
     selector === "#works" && isMobile
       ? document.querySelector("#work-1")
       : document.querySelector(selector);
+
   if (!target) return;
 
   event.preventDefault();
@@ -109,6 +109,7 @@ if (canHover) {
   window.addEventListener("pointermove", (event) => {
     lastX = `${event.clientX}px`;
     lastY = `${event.clientY}px`;
+
     if (rafId === null) {
       rafId = requestAnimationFrame(flushPointer);
     }
@@ -119,6 +120,7 @@ if (canHover) {
 function createSoundSvg(muted) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
+
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("fill", "none");
   svg.setAttribute("stroke", "currentColor");
@@ -138,8 +140,10 @@ function createSoundSvg(muted) {
   } else {
     const w1 = document.createElementNS(ns, "path");
     w1.setAttribute("d", "M15 9a4.5 4.5 0 0 1 0 6");
+
     const w2 = document.createElementNS(ns, "path");
     w2.setAttribute("d", "M17.8 6.5a8 8 0 0 1 0 11");
+
     svg.append(w1, w2);
   }
 
@@ -152,8 +156,16 @@ const mutedIconTemplate = createSoundSvg(true);
 // VIDEO ELEMENTS
 const cards = Array.from(document.querySelectorAll(".work-card"));
 const videos = Array.from(document.querySelectorAll(".work-video"));
+
 const mobileMode = window.matchMedia("(max-width: 720px)");
 let activeVideo = null;
+
+// Отключаем автоматическое воспроизведение
+videos.forEach((video) => {
+  video.autoplay = false;
+  video.removeAttribute("autoplay");
+  video.pause();
+});
 
 // VIDEO CONTROLS
 cards.forEach((card, index) => {
@@ -167,7 +179,9 @@ cards.forEach((card, index) => {
 
   const videoNumber = index + 1;
   let lastVolume = 0.5;
+
   video.volume = lastVolume;
+
   let lastIconMuted = null;
 
   // Progress bar
@@ -188,16 +202,23 @@ cards.forEach((card, index) => {
 
   function updatePlaybackUI() {
     const isPaused = video.paused;
+
     toggleButton.setAttribute(
       "aria-label",
       `${isPaused ? "Play" : "Pause"} video ${videoNumber}`
     );
+
     card.classList.toggle("is-playing", !isPaused);
   }
 
   function updateProgressUI() {
     if (!progressFill || !video.duration || Number.isNaN(video.duration)) return;
-    const pct = Math.min(100, Math.max(0, (video.currentTime / video.duration) * 100));
+
+    const pct = Math.min(
+      100,
+      Math.max(0, (video.currentTime / video.duration) * 100)
+    );
+
     progressFill.style.width = `${pct}%`;
   }
 
@@ -209,6 +230,7 @@ cards.forEach((card, index) => {
       muteButton.replaceChildren(
         (silent ? mutedIconTemplate : soundIconTemplate).cloneNode(true)
       );
+
       lastIconMuted = silent;
     }
 
@@ -221,11 +243,15 @@ cards.forEach((card, index) => {
     volumeSlider.style.setProperty("--volume", `${effectiveVolume * 100}%`);
   }
 
+  // Запуск только по нажатию кнопки
   async function togglePlay() {
     if (video.paused) {
       videos.forEach((otherVideo) => {
-        if (otherVideo !== video) otherVideo.pause();
+        if (otherVideo !== video) {
+          otherVideo.pause();
+        }
       });
+
       activeVideo = video;
 
       try {
@@ -259,6 +285,7 @@ cards.forEach((card, index) => {
         otherVideo.pause();
       }
     });
+
     activeVideo = video;
     updatePlaybackUI();
   });
@@ -274,14 +301,18 @@ cards.forEach((card, index) => {
       lastVolume = video.volume;
       video.muted = true;
     }
+
     updateVolumeUI();
   });
 
   volumeSlider.addEventListener("input", () => {
     const volume = Number(volumeSlider.value);
+
     video.volume = volume;
     video.muted = volume === 0;
+
     if (volume > 0) lastVolume = volume;
+
     updateVolumeUI();
   });
 
@@ -291,70 +322,210 @@ cards.forEach((card, index) => {
   updateVolumeUI();
 });
 
-// VIDEO ACTIVITY
-// Автозапуска нет ни на десктопе, ни на мобилках: видео стартует только по клику/тапу.
-// Здесь мы только ставим играющее видео на паузу, когда оно ушло с экрана
-// (на мобилках ещё и когда по центру оказалось другое видео).
-let playbackFrame = null;
+// MOBILE SHORTS / REELS FEED
+const page = document.querySelector(".page");
+const hero = document.querySelector(".hero");
+const workSlots = Array.from(document.querySelectorAll(".work-slot"));
+const mobileSlides = [hero, ...workSlots].filter(Boolean);
 
-function updateActiveVideo() {
-  playbackFrame = null;
-  if (document.hidden || !videos.length) return;
-  if (!activeVideo) return;
+let activeSlideIndex = 0;
+let touchStartY = 0;
+let touchStartX = 0;
+let touchStartTime = 0;
+let trackingTouch = false;
+let verticalGesture = false;
 
-  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-  const viewportCenter = viewportHeight / 2;
-
-  const rect = activeVideo.getBoundingClientRect();
-  const visibleTop = Math.max(0, rect.top);
-  const visibleBottom = Math.min(viewportHeight, rect.bottom);
-  const visibleRatio = Math.max(0, visibleBottom - visibleTop) / Math.max(1, rect.height);
-
-  // Видео почти полностью ушло с экрана
-  if (visibleRatio < 0.12) {
-    activeVideo.pause();
-    activeVideo = null;
-    return;
-  }
-
-  // Мобилки: по центру оказалось другое видео, значит ставим текущее на паузу
-  if (mobileMode.matches) {
-    let closestVideo = null;
-    let closestDistance = Infinity;
-
-    videos.forEach((video) => {
-      const r = video.getBoundingClientRect();
-      const distance = Math.abs((r.top + r.bottom) / 2 - viewportCenter);
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestVideo = video;
-      }
-    });
-
-    if (closestVideo && closestVideo !== activeVideo) {
-      activeVideo.pause();
-      activeVideo = null;
-    }
-  }
+function isMobileFeed() {
+  return mobileMode.matches && page;
 }
+
+function slideTop(element) {
+  const pageRect = page.getBoundingClientRect();
+
+  return (
+    element.getBoundingClientRect().top -
+    pageRect.top +
+    page.scrollTop
+  );
+}
+
+function nearestSlideIndex() {
+  if (!page || !mobileSlides.length) return 0;
+
+  const current = page.scrollTop;
+  let nearest = 0;
+  let distance = Infinity;
+
+  mobileSlides.forEach((slide, index) => {
+    const nextDistance = Math.abs(slideTop(slide) - current);
+
+    if (nextDistance < distance) {
+      distance = nextDistance;
+      nearest = index;
+    }
+  });
+
+  return nearest;
+}
+
+function goToSlide(index) {
+  if (!isMobileFeed()) return;
+
+  const safeIndex = Math.max(
+    0,
+    Math.min(mobileSlides.length - 1, index)
+  );
+
+  activeSlideIndex = safeIndex;
+
+  const target = mobileSlides[safeIndex];
+
+  page.scrollTo({
+    top: slideTop(target),
+    behavior: "smooth"
+  });
+}
+
+if (page && mobileSlides.length) {
+  page.addEventListener("touchstart", (event) => {
+    if (!isMobileFeed() || event.touches.length !== 1) return;
+
+    const target = event.target;
+
+    if (target.closest("button, input, a, .video-controls")) {
+      trackingTouch = false;
+      return;
+    }
+
+    const touch = event.touches[0];
+
+    touchStartY = touch.clientY;
+    touchStartX = touch.clientX;
+    touchStartTime = performance.now();
+
+    trackingTouch = true;
+    verticalGesture = false;
+
+    activeSlideIndex = nearestSlideIndex();
+  }, { passive: true });
+
+  page.addEventListener("touchmove", (event) => {
+    if (!trackingTouch || event.touches.length !== 1) return;
+
+    const touch = event.touches[0];
+
+    const deltaY = touch.clientY - touchStartY;
+    const deltaX = touch.clientX - touchStartX;
+
+    if (
+      !verticalGesture &&
+      Math.abs(deltaY) > 7 &&
+      Math.abs(deltaY) > Math.abs(deltaX) * 1.15
+    ) {
+      verticalGesture = true;
+    }
+
+    if (verticalGesture) {
+      event.preventDefault();
+    }
+  }, { passive: false });
+
+  page.addEventListener("touchend", (event) => {
+    if (!trackingTouch) return;
+
+    trackingTouch = false;
+
+    if (!verticalGesture) return;
+
+    const changed = event.changedTouches[0];
+
+    const deltaY = changed.clientY - touchStartY;
+    const elapsed = Math.max(
+      1,
+      performance.now() - touchStartTime
+    );
+
+    const velocity = Math.abs(deltaY) / elapsed;
+
+    if (Math.abs(deltaY) >= 24 || velocity >= 0.22) {
+      const direction = deltaY < 0 ? 1 : -1;
+
+      goToSlide(nearestSlideIndex() + direction);
+    }
+
+    verticalGesture = false;
+  }, { passive: true });
+
+  page.addEventListener("touchcancel", () => {
+    trackingTouch = false;
+    verticalGesture = false;
+  }, { passive: true });
+}
+
+// ВАЖНО: при перелистывании видео не запускаются.
+// Любой переход останавливает все ролики.
+let observedActiveSlot = null;
+
+if (
+  page &&
+  workSlots.length &&
+  "IntersectionObserver" in window
+) {
+  const slideObserver = new IntersectionObserver((entries) => {
+    if (!isMobileFeed()) return;
+
+    const visible = entries
+      .filter((entry) => entry.isIntersecting)
+      .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+
+    if (!visible || visible.target === observedActiveSlot) return;
+
+    observedActiveSlot = visible.target;
+
+    videos.forEach((video) => video.pause());
+
+    activeVideo = null;
+  }, {
+    root: page,
+    threshold: [0.6, 0.75, 0.9]
+  });
+
+  workSlots.forEach((slot) => {
+    slideObserver.observe(slot);
+  });
+}
+
+// SCROLL SYNCHRONIZATION
+let playbackFrame = null;
 
 function requestPlaybackUpdate() {
   if (playbackFrame !== null) return;
-  playbackFrame = window.requestAnimationFrame(updateActiveVideo);
+
+  playbackFrame = window.requestAnimationFrame(() => {
+    playbackFrame = null;
+
+    if (isMobileFeed()) {
+      activeSlideIndex = nearestSlideIndex();
+    }
+  });
 }
 
-// Перелистыванием на мобилках занимается браузер (CSS scroll-snap в контейнере .page).
-// На десктопе скроллится window, на мобилках скроллится .page.
-window.addEventListener("scroll", requestPlaybackUpdate, { passive: true });
+window.addEventListener("scroll", requestPlaybackUpdate, {
+  passive: true
+});
 
-const scrollRoot = document.querySelector(".page");
-if (scrollRoot) {
-  scrollRoot.addEventListener("scroll", requestPlaybackUpdate, { passive: true });
+if (page) {
+  page.addEventListener("scroll", requestPlaybackUpdate, {
+    passive: true
+  });
 }
 
-window.addEventListener("resize", requestPlaybackUpdate, { passive: true });
+window.addEventListener("resize", requestPlaybackUpdate, {
+  passive: true
+});
+
 window.addEventListener("orientationchange", () => {
-  window.setTimeout(requestPlaybackUpdate, 150);
+  window.setTimeout(requestPlaybackUpdate, 180);
 }, { passive: true });
 
 // PAUSE WHEN SWITCHING TABS
@@ -363,6 +534,7 @@ document.addEventListener("visibilitychange", () => {
     videos.forEach((video) => video.pause());
     activeVideo = null;
   } else {
+    observedActiveSlot = null;
     requestPlaybackUpdate();
   }
 });
