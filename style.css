@@ -735,7 +735,7 @@ input:focus-visible {
     position: relative;
     width: 100%;
     min-height: 0;
-    padding: 0 8px 18px;
+    padding: 0 8px;
     justify-content: flex-start;
     overflow: visible;
   }
@@ -803,13 +803,15 @@ input:focus-visible {
     transform: none !important;
   }
 
+  /* Все ролики — одного (уменьшенного) размера, центрируются одинаково.
+     Формула гарантирует, что высота не превысит 100svh - 124px. */
   .frame {
     position: relative;
     flex: 0 0 auto;
-    width: min(94vw, 430px, calc(56.25svh - 36px));
+    width: min(94vw, 430px, calc(56.25svh - 69.75px));
     height: auto;
     aspect-ratio: 9 / 16;
-    max-height: calc(100svh - 64px);
+    max-height: calc(100svh - 124px);
     overflow: hidden;
     border: 1px solid rgba(255,255,255,.12);
     border-radius: 16px;
@@ -843,9 +845,27 @@ input:focus-visible {
     height: 40px;
   }
 
+  /* Кнопка "Back to top" — внизу последнего слота, максимально близко
+     к нижнему краю видео. Формула вычисляет высоту видео (min от трёх
+     ограничений), находит его нижнюю границу и ставит кнопку на 20px
+     ниже — независимо от пропорций экрана. max(0px, …) — страховка
+     от наложения на видео на очень компактных устройствах. */
   .works-bottom {
     position: absolute;
-    bottom: 18px;
+    bottom: 0px;
+    bottom: max(
+      0px,
+      calc(
+        (
+          100svh -
+          min(
+            94vw * 16 / 9,
+            430px * 16 / 9,
+            100svh - 124px
+          )
+        ) / 2 - 72px
+      )
+    );
     left: 0;
     right: 0;
     margin: 0;
@@ -858,15 +878,6 @@ input:focus-visible {
 
   .works-bottom .back-top-btn {
     pointer-events: auto;
-  }
-
-  .work-slot:last-of-type {
-    padding-bottom: 60px;
-  }
-
-  .work-slot:last-of-type .frame {
-    width: min(94vw, 430px, calc(56.25svh - 69.75px));
-    max-height: calc(100svh - 124px);
   }
 
   .mobile-back-top,
@@ -910,10 +921,6 @@ input:focus-visible {
 }
 
 /* HDR / OLED ДИСПЛЕИ */
-/* На OLED-экранах чёрный — настоящий чёрный, поэтому полутона выглядят
-   как «светящееся пятно», а глубина теряется. Для HDR-дисплеев (почти все
-   современные OLED-телефоны и ноутбуки) дополнительно приглушаем центр
-   и усиливаем виньетку, чтобы градиент снова читался как глубина. */
 
 @media (dynamic-range: high) {
   :root {
