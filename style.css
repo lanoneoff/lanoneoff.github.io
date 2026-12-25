@@ -688,11 +688,11 @@ input:focus-visible {
 @media (max-width:720px) {
   /* Фиксированная высота экрана: svh не меняется при сворачивании адресной строки */
   :root {
-    --app-h: 100dvh;
+    --app-h: 100vh;
   }
-  @supports not (height: 100dvh) {
+  @supports (height: 100dvh) {
     :root {
-      --app-h: 100vh;
+      --app-h: 100dvh;
     }
   }
 
@@ -722,11 +722,9 @@ input:focus-visible {
     overflow-x: hidden;
     overflow-y: scroll;
     scroll-snap-type: y mandatory;
-    scroll-snap-stop: always;
-    scroll-behavior: smooth;
-    overscroll-behavior-y: contain;
+    scroll-behavior: auto;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    touch-action: pan-x;
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
@@ -792,12 +790,10 @@ input:focus-visible {
     width: 100%;
     max-width: none;
     height: var(--app-h);
-    min-height: var(--app-h);
+    min-height: 0;
     padding: 0;
     scroll-snap-align: start;
     scroll-snap-stop: always;
-    touch-action: pan-x;
-    touch-action: pan-x;
   }
 
   .work-card {
