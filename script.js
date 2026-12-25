@@ -72,17 +72,18 @@ document.addEventListener("click", (event) => {
 
   const isMobile = window.matchMedia("(max-width: 720px)").matches;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const toFeed = selector === "#works" && isMobile;
 
-  const target = toFeed
-    ? document.querySelector("#work-1")
-    : document.querySelector(selector);
+  // На мобилках кнопка WORKS ведёт сразу к первому видео
+  const target =
+    selector === "#works" && isMobile
+      ? document.querySelector("#work-1")
+      : document.querySelector(selector);
   if (!target) return;
 
   event.preventDefault();
   target.scrollIntoView({
     behavior: reduceMotion ? "auto" : "smooth",
-    block: toFeed ? "center" : "start"
+    block: "start"
   });
 });
 
@@ -346,7 +347,7 @@ function updateActiveVideo() {
     return;
   }
 
-  // Mobile: по центру уже другое видео, значит ставим предыдущее на паузу
+  // Mobile: по центру уже другое видео (или ни одного), ставим предыдущее на паузу
   if (mobile && activeVideo && bestVideo !== activeVideo) {
     activeVideo.pause();
     activeVideo = null;
@@ -372,9 +373,16 @@ function requestPlaybackUpdate() {
   playbackFrame = window.requestAnimationFrame(updateActiveVideo);
 }
 
-// Перелистыванием на мобилках занимается браузер (CSS scroll-snap),
+// Перелистыванием на мобилках занимается браузер (CSS scroll-snap в контейнере .page).
 // JS только следит за тем, какое видео сейчас по центру.
+// На десктопе скроллится window, на мобилках скроллится .page.
 window.addEventListener("scroll", requestPlaybackUpdate, { passive: true });
+
+const scrollRoot = document.querySelector(".page");
+if (scrollRoot) {
+  scrollRoot.addEventListener("scroll", requestPlaybackUpdate, { passive: true });
+}
+
 window.addEventListener("resize", requestPlaybackUpdate, { passive: true });
 window.addEventListener("orientationchange", () => {
   window.setTimeout(requestPlaybackUpdate, 150);

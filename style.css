@@ -684,34 +684,57 @@ input:focus-visible {
   }
 }
 
-/* МОБИЛЬНАЯ ВЕРСИЯ: лента на нативном scroll-snap */
+/* МОБИЛЬНАЯ ВЕРСИЯ: лента в собственном scroll-контейнере */
 @media (max-width:720px) {
+  :root {
+    --app-h: 100svh;
+  }
+  @supports (height: 100dvh) {
+    :root {
+      --app-h: 100dvh;
+    }
+  }
+
   .bg-grid-lit,
   .cursor-glow,
   .grain {
     display: none;
   }
 
-  html {
+  /* сама страница не скроллится */
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    scroll-behavior: auto;
+    overscroll-behavior: none;
+  }
+
+  /* скроллится только этот контейнер */
+  .page {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    overflow-x: hidden;
+    overflow-y: scroll;
     scroll-snap-type: y mandatory;
     scroll-behavior: auto;
-    overscroll-behavior-y: none;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
-  html::-webkit-scrollbar,
-  body::-webkit-scrollbar {
+  .page::-webkit-scrollbar {
     display: none;
     width: 0;
     height: 0;
   }
-  body {
-    overscroll-behavior-y: none;
-  }
 
   .hero {
+    min-height: var(--app-h);
     padding: 36px 20px 28px;
     scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
   .hero-cta {
     margin-top: 24px;
@@ -755,17 +778,17 @@ input:focus-visible {
     width: 100%;
   }
 
-  /* один слайд = один экран, видео по центру */
+  /* один слайд = ровно один экран контейнера */
   .work-slot {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
     max-width: none;
-    height: 100svh;
-    min-height: 100svh;
+    height: var(--app-h);
+    min-height: 0;
     padding: 0;
-    scroll-snap-align: center;
+    scroll-snap-align: start;
     scroll-snap-stop: always;
   }
 
@@ -782,10 +805,10 @@ input:focus-visible {
   .frame {
     position: relative;
     flex: 0 0 auto;
-    width: min(94vw, 430px, calc(56.25svh - 69.75px));
+    width: min(94vw, 430px, calc((var(--app-h) - 124px) * 9 / 16));
     height: auto;
     aspect-ratio: 9 / 16;
-    max-height: calc(100svh - 124px);
+    max-height: calc(var(--app-h) - 124px);
     overflow: hidden;
     border: 1px solid rgba(255,255,255,.12);
     border-radius: 16px;
@@ -820,6 +843,7 @@ input:focus-visible {
     height: 40px;
   }
 
+  /* "Back to top" под нижним краем видео последнего слайда */
   .works-bottom {
     position: absolute;
     bottom: 0px;
@@ -827,11 +851,11 @@ input:focus-visible {
       0px,
       calc(
         (
-          100svh -
+          var(--app-h) -
           min(
             94vw * 16 / 9,
             430px * 16 / 9,
-            100svh - 124px
+            var(--app-h) - 124px
           )
         ) / 2 - 72px
       )
