@@ -773,6 +773,13 @@ input:focus-visible {
        свайпы обрабатываются единым контроллером, без прилипания к старому кадру. */
     touch-action: pan-x pinch-zoom;
     overscroll-behavior: contain;
+    /* Плавный возврат transform после лёгкого свайпа/тапа (см. script.js).
+       Во время драга transition отключается классом is-dragging. */
+    transition: transform .28s var(--ease);
+  }
+
+  .work-grid.is-dragging {
+    transition: none;
   }
 
   /* Стабильная высота svh не меняется при появлении/скрытии панели браузера. */
